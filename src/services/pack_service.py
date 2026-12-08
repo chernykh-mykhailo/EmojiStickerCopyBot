@@ -3,6 +3,7 @@ import asyncio
 from aiogram import Bot
 from aiogram.types import InputSticker
 from database.repositories.sticker_repo import StickerRepository
+from utils.titles import build_pack_title
 
 logger = logging.getLogger(__name__)
 
@@ -21,6 +22,7 @@ class PackService:
         sticker_type: str,
     ):
         """Wrapper for bot.create_new_sticker_set and DB registration"""
+        title = build_pack_title(title)
         await self.bot.create_new_sticker_set(
             user_id=user_id,
             name=name,

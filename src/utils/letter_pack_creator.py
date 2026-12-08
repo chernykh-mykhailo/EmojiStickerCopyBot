@@ -5,6 +5,7 @@ import logging
 from PIL import Image, ImageDraw, ImageFont
 from aiogram import Bot
 from aiogram.types import BufferedInputFile, InputSticker
+from utils.titles import build_pack_title
 
 logger = logging.getLogger(__name__)
 
@@ -216,7 +217,7 @@ async def create_letter_pack(
     alphabet = ALPHABETS.get(lang.lower(), ALPHABETS["uk"])
     me = await bot.get_me()
     full_name = f"{name_short}_by_{me.username}"
-    full_title = f"{title} by @{me.username}"
+    full_title = build_pack_title(title, credit=f" by @{me.username}")
 
     # emoji_list must contain real Unicode emoji that Telegram associates with each letter
     # when the user types in the message field.
