@@ -32,6 +32,7 @@ from keyboards.inline import (
     get_create_keyboard,
 )
 from utils.name_generator import NameGenerator
+from utils.titles import strip_pack_tag
 
 router = Router()
 logger = logging.getLogger(__name__)
@@ -42,7 +43,7 @@ async def get_unique_suggestions(count: int = 4) -> list[str]:
     # Get last 100 pack titles to avoid them in suggestions
     # This covers most recent creations across all users
     recent_packs = await sticker_repo.get_recent_packs(limit=100)
-    exclude_titles = [p.title.split(" by @")[0] for p in recent_packs]
+    exclude_titles = [strip_pack_tag(p.title).split(" by @")[0] for p in recent_packs]
     return NameGenerator.get_random_suggestions(count, exclude_titles=exclude_titles)
 
 
@@ -54,6 +55,7 @@ class PackCreation(StatesGroup):
     cloning_source = State()
     cloning_title = State()
     cloning_name = State()
+    renaming = State()
 
 
 class CopyMode(StatesGroup):
@@ -768,6 +770,49 @@ async def run_cloning(
         await bot.send_message(
             user_id, f"❌ Error during cloning: {html.quote(str(e))}"
         )
+
+
+# --- Rename ---
+
+
+async def is_rename_chat(message: types.Message, state: FSMContext) -> bool:
+    # FSM is global per user, so don't take messages from other chats as a title
+    chat_id = (await state.get_data()).get("rename_chat_id")
+    return chat_id is None or chat_id == message.chat.id
+
+
+@router.message(PackCreation.renaming, F.text & ~F.text.startswith("/"), is_rename_chat)
+@router.guest_message(
+    PackCreation.renaming, F.text & ~F.text.startswith("/"), is_rename_chat
+)
+async def process_rename_title(message: types.Message, state: FSMContext):
+    locale = message.from_user.language_code or "uk"
+    pack_name = (await state.get_data()).get("rename_pack_name")
+    pack_service = container.resolve(PackService)
+
+    try:
+        title = await pack_service.rename_pack(
+            pack_name, " ".join(message.text.split())
+        )
+    except Exception as e:
+        logger.exception(f"Error renaming pack {pack_name}: {e}")
+        await guest_safe_reply(
+            message,
+            l10n.get_text(locale, "err-generic", error=html.quote(str(e))),
+            reply_markup=get_cancel_keyboard(locale),
+            parse_mode="HTML",
+        )
+        return
+
+    await state.clear()
+    await guest_safe_reply(
+        message,
+        l10n.get_text(
+            locale, "msg-pack-renamed", title=html.quote(title), name=pack_name
+        ),
+        reply_markup=get_open_pack_keyboard(locale, pack_name),
+        parse_mode="HTML",
+    )
 
 
 # --- New Interactive Copy Logic ---
@@ -1575,7 +1620,7 @@ async def add_item_to_pack(
             msg_text = l10n.get_text(
                 locale,
                 "item-added",
-                title=pack_info.title,
+                title=html.quote(pack_info.title),
                 name=pack_name,
                 count=pack_info.sticker_count + 1,
             )
@@ -1642,11 +1687,37 @@ async def show_pack_details(callback: types.CallbackQuery, state: FSMContext):
     await guest_safe_edit_text(
         callback, 
         l10n.get_text(
-            callback.from_user.language_code, "msg-pack-manage", title=pack_info.title
+            callback.from_user.language_code, "msg-pack-manage", title=html.quote(pack_info.title)
         ),
         reply_markup=get_pack_manage_keyboard(
             callback.from_user.language_code, pack_name, back_cat=back_cat
         ),
+        parse_mode="HTML",
+    )
+    await callback.answer()
+
+
+@router.callback_query(F.data.startswith("rename_pack:"))
+async def start_rename_pack(callback: types.CallbackQuery, state: FSMContext):
+    pack_name = callback.data.split(":")[1]
+    sticker_repo = container.resolve(StickerRepository)
+    pack_info = await sticker_repo.get_by_name(pack_name)
+
+    if not pack_info or pack_info.creator_id != callback.from_user.id:
+        await callback.answer("❌ Pack not found.", show_alert=True)
+        return
+
+    await state.set_state(PackCreation.renaming)
+    await state.update_data(
+        rename_pack_name=pack_name,
+        rename_chat_id=callback.message.chat.id if callback.message else None,
+    )
+
+    locale = callback.from_user.language_code or "uk"
+    await guest_safe_edit_text(
+        callback,
+        l10n.get_text(locale, "prompt-rename", title=html.quote(pack_info.title)),
+        reply_markup=get_cancel_keyboard(locale),
         parse_mode="HTML",
     )
     await callback.answer()
@@ -1673,7 +1744,7 @@ async def activate_copy_mode(callback: types.CallbackQuery, state: FSMContext):
 
     await guest_safe_edit_text(callback, 
         l10n.get_text(
-            callback.from_user.language_code, "msg-copy-mode-on", title=pack_info.title
+            callback.from_user.language_code, "msg-copy-mode-on", title=html.quote(pack_info.title)
         ),
         reply_markup=get_disable_keyboard(callback.from_user.language_code),
     )

@@ -80,3 +80,7 @@ msg-cat-emojis = ✨ <b>Your Emoji Packs:</b>
 msg-no-packs-create = 🤷‍♂️ You don't have any packs yet. Create your first pack:
 msg-select-type = 🎨 Select the type of the new sticker pack:
 prompt-copy = 📥 Send a sticker or a link to the pack you want to copy:
+
+btn-rename = ✏️ Rename
+prompt-rename = ✏️ Send a new title for the pack <b>{$title}</b>:
+msg-pack-renamed = ✅ Pack renamed: <a href="https://t.me/addstickers/{$name}">{$title}</a>

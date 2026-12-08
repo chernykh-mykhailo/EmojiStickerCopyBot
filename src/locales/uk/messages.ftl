@@ -79,3 +79,7 @@ msg-cat-emojis = ✨ <b>Твої паки емодзі:</b>
 msg-no-packs-create = 🤷‍♂️ У тебе ще немає створених паків. Створи свій перший пак:
 msg-select-type = 🎨 Обери тип нового стікерпаку:
 prompt-copy = 📥 Надішли стікер або посилання на пак, який хочеш скопіювати:
+
+btn-rename = ✏️ Перейменувати
+prompt-rename = ✏️ Надішли нову назву для паку <b>{$title}</b>:
+msg-pack-renamed = ✅ Пак перейменовано: <a href="https://t.me/addstickers/{$name}">{$title}</a>

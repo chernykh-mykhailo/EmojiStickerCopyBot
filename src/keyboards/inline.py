@@ -275,6 +275,10 @@ def get_pack_manage_keyboard(locale: str, name: str, back_cat: str = "stickers")
         callback_data=f"activate_mode:{name}",
     )
     builder.button(
+        text=l10n.get_text(locale, "btn-rename"),
+        callback_data=f"rename_pack:{name}",
+    )
+    builder.button(
         text=l10n.get_text(locale, "btn-remove-from-list"),
         callback_data=f"remove_pack:{name}",
     )

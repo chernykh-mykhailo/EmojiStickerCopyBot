@@ -68,5 +68,12 @@ class PackService:
     async def get_sticker_set(self, name: str):
         return await self.bot.get_sticker_set(name)
 
+    async def rename_pack(self, name: str, title: str) -> str:
+        """Renames the set in Telegram and in DB, returns the final title"""
+        title = build_pack_title(title)
+        await self.bot.set_sticker_set_title(name=name, title=title)
+        await self.sticker_repo.update_title(name, title)
+        return title
+
     async def delete_pack(self, name: str):
         await self.sticker_repo.delete(name)
