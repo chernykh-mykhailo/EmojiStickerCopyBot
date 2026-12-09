@@ -1,9 +1,16 @@
+from aiogram.types import WebAppInfo
 from aiogram.utils.keyboard import InlineKeyboardBuilder
+from core.config import config
 from utils.l10n import l10n
 
 
 def get_packs_keyboard(locale: str):
     builder = InlineKeyboardBuilder()
+    if config.webapp_url:
+        builder.button(
+            text=l10n.get_text(locale, "btn-studio"),
+            web_app=WebAppInfo(url=config.webapp_url),
+        )
     builder.button(
         text=l10n.get_text(locale, "btn-my-packs"), callback_data="sticker_my_packs"
     )
