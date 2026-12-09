@@ -8,10 +8,13 @@ from utils.image import ImageProcessor
 from web.media.errors import MediaError
 
 MAX_CUTOUT_FRAMES = 40
+CUTOUT_MODELS = ("isnet", "u2net", "silueta")
 
 
-def cutout_sheet(data: bytes, frames: int) -> bytes:
+def cutout_sheet(data: bytes, frames: int, model: str = "isnet") -> bytes:
     """Cuts the background out of every frame of a PNG sprite sheet"""
+    if model not in CUTOUT_MODELS:
+        raise MediaError("Unknown model")
     if not 1 <= frames <= MAX_CUTOUT_FRAMES:
         raise MediaError(f"Too many frames, at most {MAX_CUTOUT_FRAMES}")
     try:
@@ -25,7 +28,7 @@ def cutout_sheet(data: bytes, frames: int) -> bytes:
     result = Image.new("RGBA", sheet.size, (0, 0, 0, 0))
     for index in range(frames):
         frame = sheet.crop((0, height * index, width, height * (index + 1)))
-        cut = ImageProcessor.remove_background(frame)
+        cut = ImageProcessor.remove_background(frame, model=model)
         if cut.size != (width, height):
             cut = cut.resize((width, height), Image.LANCZOS)
         result.paste(cut, (0, height * index))

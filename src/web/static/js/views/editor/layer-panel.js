@@ -38,26 +38,39 @@ function applyKey(layer) {
   }, 120);
 }
 
+const CUT_MODELS = [
+  ['isnet', t('🐱 ISNet · тварини, предмети', '🐱 ISNet · animals, objects')],
+  ['u2net', t('🎯 U2Net · універсальний', '🎯 U2Net · universal')],
+  ['silueta', t('👤 Silueta · швидкий, люди', '👤 Silueta · fast, people')],
+];
+
 const keyControls = (layer, onChange) => {
+  const runSmart = () => guard(async () => {
+    toast(t('Вирізаю фон, це може зайняти хвилину…', 'Cutting the background, this may take a minute…'));
+    layer.keyOn = false;
+    layer.source = await cutOut(layer.base, layer.smartModel);
+    layer.smartOn = true;
+    if (layer.base.frames > CUTOUT_FRAMES) {
+      toast(t(`Анімацію обрізано до перших ${CUTOUT_FRAMES} кадрів`, `Animation trimmed to the first ${CUTOUT_FRAMES} frames`));
+    }
+    onChange();
+  });
   const smart = h('button', {
     class: layer.smartOn ? 'on' : '',
-    onclick: () => guard(async () => {
+    onclick: () => {
       layer.base ||= layer.source;
-      if (layer.smartOn) {
-        layer.smartOn = false;
-        layer.source = layer.base;
-      } else {
-        toast(t('Вирізаю фон, це може зайняти хвилину…', 'Cutting the background, this may take a minute…'));
-        layer.keyOn = false;
-        layer.source = await cutOut(layer.base);
-        layer.smartOn = true;
-        if (layer.base.frames > CUTOUT_FRAMES) {
-          toast(t(`Анімацію обрізано до перших ${CUTOUT_FRAMES} кадрів`, `Animation trimmed to the first ${CUTOUT_FRAMES} frames`));
-        }
-      }
-      onChange();
-    }),
+      if (!layer.smartOn) return runSmart();
+      layer.smartOn = false;
+      layer.source = layer.base;
+      return onChange();
+    },
   }, t('✨ Розумне вирізання', '✨ Smart cut-out'));
+  layer.smartModel ||= 'isnet';
+  const models = chips(CUT_MODELS, layer.smartModel, (model) => {
+    layer.smartModel = model;
+    layer.base ||= layer.source;
+    if (layer.smartOn) runSmart();
+  });
   const toggle = h('button', {
     class: layer.keyOn ? 'on' : '',
     onclick: () => {
@@ -72,9 +85,10 @@ const keyControls = (layer, onChange) => {
       onChange();
     },
   }, t('🧽 Прибрати фон', '🧽 Remove background'));
-  if (!layer.keyOn) return [h('div', { class: 'row' }, smart, toggle)];
+  if (!layer.keyOn) return [h('div', { class: 'row' }, smart, toggle), models];
   return [
     h('div', { class: 'row' }, smart, toggle),
+    models,
     h('div', { class: 'row' },
       colorInput(layer.keyColor, (v) => { layer.keyColor = v; applyKey(layer); }),
       h('button', { onclick: () => { layer.keyColor = cornerColor(layer.base); applyKey(layer); onChange(); } },
