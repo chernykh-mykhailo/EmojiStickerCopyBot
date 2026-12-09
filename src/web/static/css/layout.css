@@ -98,29 +98,6 @@ button.pack {
 }
 #sheet > div > * { margin-bottom: 10px; }
 
-#sheet.panel { background: none; pointer-events: none; }
-#sheet.panel > div {
-  pointer-events: auto;
-  box-shadow: 0 -8px 30px rgba(0, 0, 0, .5);
-  transition: max-height .2s ease;
-}
-#sheet.panel > div.dragging { transition: none; }
-#sheet.panel > div.collapsed { overflow: hidden; }
-
-/* The handle that resizes a panel */
-.grip {
-  position: sticky;
-  top: -16px;
-  z-index: 2;
-  display: grid;
-  place-items: center;
-  margin: -16px -16px 4px;
-  padding: 10px 0 12px;
-  background: var(--card);
-  touch-action: none;
-  cursor: grab;
-}
-.grip::before { content: ""; width: 48px; height: 5px; border-radius: 3px; background: var(--line); }
 
 /* Main action stays reachable above the tab bar */
 .dock {
@@ -159,3 +136,12 @@ button.pack {
 .grid.letters { grid-template-columns: repeat(6, minmax(0, 1fr)); margin-bottom: 14px; }
 .grid.letters > div { aspect-ratio: 1; background: var(--bg); border-radius: 12px; padding: 2px; }
 .grid.letters canvas { width: 100%; height: 100%; }
+
+/* Folded sections of the templates screen */
+.folds { display: grid; gap: 8px; margin-top: 10px; }
+.fold { background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
+.fold summary { padding: 12px 14px; font-weight: 700; cursor: pointer; list-style: none; }
+.fold summary::-webkit-details-marker { display: none; }
+.fold summary::after { content: "▾"; float: right; color: var(--muted); }
+.fold[open] summary::after { content: "▴"; }
+.fold-body { padding: 0 14px 14px; display: grid; gap: 10px; }

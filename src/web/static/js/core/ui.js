@@ -1,6 +1,5 @@
 // Toasts, the bottom sheet and error handling
 import { h } from './dom.js';
-import { makeResizable } from './panel-resize.js';
 
 let toastTimer;
 
@@ -33,15 +32,6 @@ export function openSheet(...children) {
   box.onclick = (e) => {
     if (e.target === box && !box.dataset.busy) closeSheet();
   };
-}
-
-/** A low sheet without a dark backdrop: the page behind stays visible and usable */
-export function openPanel(...children) {
-  const grip = h('div', { class: 'grip' });
-  openSheet(grip, ...children);
-  const box = sheetBox();
-  box.classList.add('panel');
-  makeResizable(box.firstElementChild, grip);
 }
 
 /** A busy sheet cannot be closed by tapping outside */

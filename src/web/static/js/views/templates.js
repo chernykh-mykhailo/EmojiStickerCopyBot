@@ -8,7 +8,7 @@ import { renderScene } from '../render/render.js';
 import { createScene, shapeLayer } from '../render/scene.js';
 import { TEMPLATES } from '../templates/index.js';
 import { openPublishSheet } from './publish.js';
-import { openStylePanel } from './templates-style.js';
+import { styleSections } from './templates-style.js';
 
 const THUMB = 128;
 
@@ -77,8 +77,8 @@ export function templatesView() {
         type: 'text', value: state.text, maxLength: 20, placeholder: t('Твій текст', 'Your text'),
         oninput: (e) => { state.text = e.target.value; redraw(); },
       })),
-      h('button', { onclick: () => openStylePanel(state, redraw) }, t('🎨 Стиль', '🎨 Style')),
     ),
+    h('div', { class: 'folds' }, styleSections(state, redraw)),
     h('div', { class: 'row', style: 'margin:12px 0' },
       selectAll,
       h('span', { class: 'muted' }, t('Тапай шаблони, щоб обрати', 'Tap templates to pick')),
