@@ -5,6 +5,9 @@ services:
     restart: unless-stopped
     env_file:
       - .env
+    environment:
+      # cut-out models (~170 MB each) live in the data volume, so a rebuild does not download them again
+      U2NET_HOME: /app/data/u2net
     volumes:
       - ./data:/app/data
     # Mini App: reachable only for the reverse proxy through the docker bridge

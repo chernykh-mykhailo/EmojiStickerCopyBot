@@ -8,7 +8,7 @@ from utils.image import ImageProcessor
 from web.media.errors import MediaError
 
 MAX_CUTOUT_FRAMES = 40
-CUTOUT_MODELS = ("isnet", "u2net", "silueta")
+CUTOUT_MODELS = ("isnet", "u2net", "silueta", "anime")
 
 
 def cutout_sheet(

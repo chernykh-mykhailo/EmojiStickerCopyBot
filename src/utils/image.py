@@ -12,6 +12,8 @@ MODEL_MAPPING = {
     "isnet-general-use": "isnet-general-use",
     "silueta": "silueta",
     "u2net": "u2net",
+    "anime": "isnet-anime",
+    "isnet-anime": "isnet-anime",
 }
 
 

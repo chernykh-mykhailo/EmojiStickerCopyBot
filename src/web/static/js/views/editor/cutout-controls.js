@@ -6,7 +6,7 @@ import { h } from '../../core/dom.js';
 import { t } from '../../core/telegram.js';
 import { guard } from '../../core/ui.js';
 
-const CUT_MODELS = [['isnet', '🐱 ISNet'], ['u2net', '🎯 U2Net'], ['silueta', '👤 Silueta']];
+const CUT_MODELS = [['isnet', '🐱 ISNet'], ['u2net', '🎯 U2Net'], ['silueta', '👤 Silueta'], ['anime', '🎨 Anime']];
 
 /** Rebuilds layer.source from the original with the current settings */
 async function rebuild(layer, onProgress = () => {}) {
@@ -74,8 +74,8 @@ export function keyControls(layer, onChange) {
 
   buttons.push(key, ...models.querySelectorAll('button'));
   const hint = h('span', { class: 'muted' }, t(
-    'ISNet — тварини й предмети, U2Net — універсальна, Silueta — швидка, для людей',
-    'ISNet — animals and objects, U2Net — universal, Silueta — fast, for people'));
+    'ISNet — тварини й предмети, U2Net — універсальна, Silueta — швидка, для людей, Anime — аніме й малюнки',
+    'ISNet — animals and objects, U2Net — universal, Silueta — fast, for people, Anime — anime and drawings'));
   // the color key and its settings stay together, the AI models come after them
   const keySettings = layer.keyOn ? [
     h('div', { class: 'row' },
