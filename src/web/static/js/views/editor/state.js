@@ -6,6 +6,8 @@ export const editor = {
   selected: null,
   /** {packName, uid, title} when an existing sticker is being edited */
   replacing: null,
+  /** the saved entry this work belongs to, so saving again updates it */
+  historyId: null,
 };
 
 export function addLayer(layer) {
@@ -30,5 +32,5 @@ export function editSticker(source, replacing) {
 }
 
 export function resetEditor() {
-  Object.assign(editor, { scene: createScene(), selected: null, replacing: null });
+  Object.assign(editor, { scene: createScene(), selected: null, replacing: null, historyId: null });
 }

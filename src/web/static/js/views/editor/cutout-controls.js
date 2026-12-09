@@ -9,7 +9,7 @@ import { guard } from '../../core/ui.js';
 const CUT_MODELS = [['isnet', '🐱 ISNet'], ['u2net', '🎯 U2Net'], ['silueta', '👤 Silueta'], ['anime', '🎨 Anime']];
 
 /** Rebuilds layer.source from the original with the current settings */
-async function rebuild(layer, onProgress = () => {}) {
+export async function rebuild(layer, onProgress = () => {}) {
   layer.base ||= layer.source;
   let picture = layer.base;
   if (layer.smartOn) {

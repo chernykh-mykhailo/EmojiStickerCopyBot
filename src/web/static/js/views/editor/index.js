@@ -6,6 +6,7 @@ import { uploadSticker } from '../../render/export.js';
 import { openPublishSheet } from '../publish.js';
 import { addPanel } from './add-panel.js';
 import { effectsPanel } from './effects-panel.js';
+import { historyPanel, saveEditor } from './history.js';
 import { layerPanel } from './layer-panel.js';
 import { createStage } from './stage.js';
 import { editor, resetEditor } from './state.js';
@@ -28,6 +29,7 @@ export function editorView(rerender) {
     class: 'primary wide',
     onclick: () => guard(async () => {
       if (!editor.scene.layers.length) throw new Error(t('Спершу додай щось', 'Add something first'));
+      await saveEditor().catch(console.error); // history is a bonus, never fail the publish
       if (!editor.replacing) return openPublishSheet([editor.scene]);
       save.disabled = true;
       try {
@@ -42,14 +44,16 @@ export function editorView(rerender) {
 
   const reset = h('button', {
     class: 'wide',
-    onclick: () => {
+    onclick: () => guard(async () => {
+      await saveEditor().catch(console.error); // clearing must never lose the work
       resetEditor();
       rerender();
-    },
+    }),
   }, t('Очистити', 'Clear'));
 
   return [
     h('h1', {}, editor.replacing ? t('Редагування стікера', 'Edit sticker') : t('Редактор', 'Editor')),
+    historyPanel(rerender),
     createStage(refresh),
     addPanel(refresh),
     panel,
