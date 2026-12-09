@@ -71,19 +71,24 @@ export function templatesView() {
   updateButton();
   redraw();
 
+  // The result is one pinned strip; the toggle opens it into the whole grid
+  const grid = h('div', { class: 'strip' }, tiles);
+  const toggle = h('button', {
+    onclick: () => {
+      const open = grid.classList.toggle('open');
+      toggle.textContent = open ? t('▴ Згорнути', '▴ Fold') : t('▾ Усі шаблони', '▾ All templates');
+    },
+  }, t('▾ Усі шаблони', '▾ All templates'));
+
   return [
-    h('div', { class: 'row' },
-      h('div', { class: 'grow' }, h('input', {
+    h('div', { class: 'pinned' },
+      h('input', {
         type: 'text', value: state.text, maxLength: 20, placeholder: t('Твій текст', 'Your text'),
         oninput: (e) => { state.text = e.target.value; redraw(); },
-      })),
-    ),
+      }),
+      grid,
+      h('div', { class: 'row' }, toggle, selectAll)),
     h('div', { class: 'folds' }, styleSections(state, redraw)),
-    h('div', { class: 'row', style: 'margin:12px 0' },
-      selectAll,
-      h('span', { class: 'muted' }, t('Тапай шаблони, щоб обрати', 'Tap templates to pick')),
-    ),
-    h('div', { class: 'grid' }, tiles),
     h('div', { class: 'dock' }, create),
   ];
 }

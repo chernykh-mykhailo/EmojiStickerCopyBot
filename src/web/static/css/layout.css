@@ -145,3 +145,20 @@ button.pack {
 .fold summary::after { content: "▾"; float: right; color: var(--muted); }
 .fold[open] summary::after { content: "▴"; }
 .fold-body { padding: 0 14px 14px; display: grid; gap: 10px; }
+
+/* The templates result: one pinned strip, opens into a grid */
+.pinned {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: grid;
+  gap: 8px;
+  margin: 0 -2px;
+  padding: 8px 2px 10px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+}
+.strip { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; }
+.strip button.tile { flex: none; width: 76px; padding: 4px; }
+.strip.open { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); max-height: 52vh; overflow-y: auto; }
+.strip.open button.tile { width: auto; padding: 6px; }
