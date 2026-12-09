@@ -40,8 +40,11 @@ def cutout_sheet(
         cut = ImageProcessor.remove_background(_on_white(frame), model=model)
         if cut.size != (width, height):
             cut = cut.resize((width, height), Image.LANCZOS)
-        # what was transparent before stays transparent, whatever the model decided
-        cut.putalpha(ImageChops.multiply(cut.getchannel("A"), frame.getchannel("A")))
+        # only the model's decision is used: the colors stay the picture's own (no white fringe),
+        # and what was transparent before stays transparent
+        mask = ImageChops.multiply(cut.getchannel("A"), frame.getchannel("A"))
+        cut = frame.copy()
+        cut.putalpha(mask)
         result.paste(cut, (0, height * index))
         on_frame(index + 1)
     out = io.BytesIO()
