@@ -60,4 +60,6 @@ def emoji_list(value) -> list[str]:
     )
     if not is_valid:
         raise ApiError("Choose from 1 to 20 emojis")
-    return value
+    # Telegram rejects text: plain ASCII (letters, digits, punctuation) is never an emoji
+    emojis = [e for e in value if not e.isascii() or "⃣" in e]
+    return emojis or ["⭐"]

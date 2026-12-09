@@ -91,6 +91,7 @@ export async function openPublishSheet(scenes) {
     title,
     h('h2', {}, t('Звʼязаний емодзі', 'Related emoji')),
     emoji,
+    h('span', { class: 'muted' }, t('Тільки емодзі: текст і літери ігноруються', 'Emoji only: text and letters are ignored')),
     progress,
     submit,
   );
