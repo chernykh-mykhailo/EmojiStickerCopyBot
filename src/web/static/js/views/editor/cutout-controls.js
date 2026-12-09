@@ -76,10 +76,8 @@ export function keyControls(layer, onChange) {
   const hint = h('span', { class: 'muted' }, t(
     'ISNet — тварини й предмети, U2Net — універсальна, Silueta — швидка, для людей',
     'ISNet — animals and objects, U2Net — universal, Silueta — fast, for people'));
-  const head = [h('div', { class: 'row' }, key, models), hint, status];
-  if (!layer.keyOn) return head;
-  return [
-    ...head,
+  // the color key and its settings stay together, the AI models come after them
+  const keySettings = layer.keyOn ? [
     h('div', { class: 'row' },
       colorInput(layer.keyColor, (v) => { layer.keyColor = v; rebuildSoon(layer); }),
       h('button', { onclick: () => { layer.keyColor = cornerColor(layer.base); run(); } }, t('Авто (з кута)', 'Auto (corner)')),
@@ -89,5 +87,6 @@ export function keyControls(layer, onChange) {
       onclick: () => { layer.keyInner = !layer.keyInner; run(); },
     }, t('Також усередині (між руками, у дірках)', 'Also inside (gaps, holes)')),
     slider(t('Чутливість', 'Tolerance'), 5, 200, layer.keyTolerance, (v) => { layer.keyTolerance = v; rebuildSoon(layer); }),
-  ];
+  ] : [];
+  return [h('div', { class: 'row' }, key), ...keySettings, models, hint, status];
 }
