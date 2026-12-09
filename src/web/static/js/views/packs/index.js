@@ -9,15 +9,13 @@ import { packDetail } from './detail.js';
 export function packsView({ openEditor }) {
   const root = h('div');
 
-  async function openPack(name) {
-    root.replaceChildren(await packDetail(name, { back: () => guard(showList), openEditor, switchTo: (next) => guard(() => openPack(next)) }));
-  }
-
   async function showList() {
     const { packs } = await api('/packs');
     const rows = packs.map((pack) => h('button', {
       class: 'pack',
-      onclick: () => guard(() => openPack(pack.name)),
+      onclick: () => guard(async () => {
+        root.replaceChildren(await packDetail(pack.name, { back: () => guard(showList), openEditor }));
+      }),
     },
     pack.title,
     h('span', {}, `${pack.type === 'custom_emoji' ? '😀' : '🖼'} ${pack.count}`)));

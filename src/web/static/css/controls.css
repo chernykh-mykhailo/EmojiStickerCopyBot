@@ -28,6 +28,16 @@ select {
 input[type=text]:focus,
 select:focus { border-color: var(--accent); }
 
+/* A select that is plainly a dropdown: own chevron, tinted border */
+select {
+  -webkit-appearance: none;
+  appearance: none;
+  font-weight: 700;
+  padding-right: 44px;
+  border-color: #4a3f8f;
+  background: var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='10' viewBox='0 0 16 10'%3E%3Cpath d='M2 2l6 6 6-6' fill='none' stroke='%23c6f24e' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 16px center;
+}
+
 /* --fill is the share of the track to paint, set by the slider control */
 input[type=range] {
   -webkit-appearance: none;
