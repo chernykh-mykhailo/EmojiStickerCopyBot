@@ -1,4 +1,4 @@
-// Background removal of an image layer: a smart (server) cut-out and a color key that can be combined.
+// Background removal of an image layer: an AI (server) cut-out and a color key that can be combined.
 // The picture is always base -> smart cut-out (if on) -> color key (if on).
 import { CUTOUT_FRAMES, cornerColor, cutOut, keyOut } from '../../core/chroma.js';
 import { chips, colorInput, slider } from '../../core/controls.js';
@@ -6,11 +6,7 @@ import { h } from '../../core/dom.js';
 import { t } from '../../core/telegram.js';
 import { guard } from '../../core/ui.js';
 
-const CUT_MODELS = [
-  ['isnet', t('🐱 ISNet · тварини, предмети', '🐱 ISNet · animals, objects')],
-  ['u2net', t('🎯 U2Net · універсальний', '🎯 U2Net · universal')],
-  ['silueta', t('👤 Silueta · швидкий, люди', '👤 Silueta · fast, people')],
-];
+const CUT_MODELS = [['isnet', '🐱 ISNet'], ['u2net', '🎯 U2Net'], ['silueta', '👤 Silueta']];
 
 /** Rebuilds layer.source from the original with the current settings */
 async function rebuild(layer, onProgress = () => {}) {
@@ -59,11 +55,6 @@ export function keyControls(layer, onChange) {
     });
   };
 
-  const smart = h('button', {
-    class: layer.smartOn ? 'on' : '',
-    onclick: () => { layer.smartOn = !layer.smartOn; run(); },
-  }, t('✨ Розумне вирізання', '✨ Smart cut-out'));
-
   const key = h('button', {
     class: layer.keyOn ? 'on' : '',
     onclick: () => {
@@ -74,15 +65,18 @@ export function keyControls(layer, onChange) {
     },
   }, t('🧽 Прибрати фон', '🧽 Remove background'));
 
-  // picking a model cuts with it right away
+  // a model cuts right away; tapping the active one again undoes the cut-out
   const models = chips(CUT_MODELS, layer.smartOn ? layer.smartModel : null, (model) => {
+    layer.smartOn = !(layer.smartOn && layer.smartModel === model);
     layer.smartModel = model;
-    layer.smartOn = true;
     run();
   });
 
-  buttons.push(smart, key, ...models.querySelectorAll('button'));
-  const head = [h('div', { class: 'row' }, smart, key), models, status];
+  buttons.push(key, ...models.querySelectorAll('button'));
+  const hint = h('span', { class: 'muted' }, t(
+    'Нейромережа: ISNet — тварини й предмети, U2Net — універсальна, Silueta — швидка, для людей',
+    'AI cut-out: ISNet — animals and objects, U2Net — universal, Silueta — fast, for people'));
+  const head = [h('div', { class: 'row' }, key, models), hint, status];
   if (!layer.keyOn) return head;
   return [
     ...head,
