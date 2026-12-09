@@ -5,6 +5,7 @@ import { FONTS, loadFont } from '../../core/fonts.js';
 import { createCanvas } from '../../core/media.js';
 import { t } from '../../core/telegram.js';
 import { addPin } from '../../core/pin.js';
+import { foldToggle } from '../../core/strip.js';
 import { guard } from '../../core/ui.js';
 import { MOTION_OPTIONS } from '../../render/motion.js';
 import { renderScene } from '../../render/render.js';
@@ -14,14 +15,14 @@ import { ALPHABETS, letterScene, style, TILE_COLORS } from './scene.js';
 const THUMB = 96;
 
 export function lettersView() {
-  const grid = h('div', { class: 'grid letters' });
+  const strip = h('div', { class: 'strip letters-strip' });
   const redraw = async () => {
     const chars = ALPHABETS[style.alphabet];
     await loadFont(style.font, chars.join(''));
-    grid.replaceChildren(...chars.map((char) => {
+    strip.replaceChildren(...chars.map((char) => {
       const canvas = createCanvas(THUMB, THUMB);
       renderScene(canvas.getContext('2d'), letterScene(char), 0, THUMB);
-      return h('div', {}, canvas);
+      return h('div', { class: 'letter' }, canvas);
     }));
   };
   const set = (key) => (value) => {
@@ -48,10 +49,12 @@ export function lettersView() {
   }));
   const color = (key) => colorInput(style[key], set(key));
 
+  const actions = h('div', { class: 'row' }, foldToggle(strip, t('Усі літери', 'All letters')));
+
   redraw();
   return [
     h('h1', {}, t('Літери', 'Letters')),
-    addPin(h('div', { class: 'pin-grid' }, grid), 'letters'),
+    addPin(h('div', { class: 'pinned' }, strip, actions), 'letters', actions),
     card(t('Абетка', 'Alphabet'), options('alphabet', [['uk', 'Українська'], ['en', 'English']])),
     card(t('Шрифт', 'Font'), chips(FONTS.map((f) => [f, f, `font-family:"${f}"`]), style.font, set('font'))),
     card(t('Колір літери', 'Letter color'),

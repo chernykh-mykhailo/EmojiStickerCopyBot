@@ -132,10 +132,6 @@ button.pack {
   border-radius: 10px; background: rgba(0, 0, 0, .6);
 }
 
-/* Letter previews are small: more per row */
-.grid.letters { grid-template-columns: repeat(6, minmax(0, 1fr)); margin-bottom: 14px; }
-.grid.letters > div { aspect-ratio: 1; background: var(--bg); border-radius: 12px; padding: 2px; }
-.grid.letters canvas { width: 100%; height: 100%; }
 
 /* Folded sections of the templates screen */
 .folds { display: grid; gap: 8px; margin-top: 10px; }
@@ -197,10 +193,11 @@ button.pack {
 }
 .pin-btn.off { opacity: .55; filter: grayscale(1); transform: rotate(35deg); }
 
-/* The letters preview is tall: pinned, it scrolls inside itself */
-.pin-grid { top: 0; z-index: 5; padding: 6px 0 8px; background: var(--bg); max-height: 36vh; overflow-y: auto; }
-.pin-grid.unpinned { max-height: none; overflow: visible; }
 
 .pin-btn.inline { position: static; margin-left: auto; flex: none; }
-.pin-grid { padding-top: 38px; }
-.pin-grid > .pin-btn { top: 2px; }
+
+/* Letters in the strip */
+.strip > .letter { flex: none; width: 64px; height: 64px; padding: 2px; background: var(--bg); border-radius: 12px; }
+.strip > .letter canvas { width: 100%; height: 100%; }
+.letters-strip.open { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.strip.open > .letter { width: auto; height: auto; aspect-ratio: 1; }

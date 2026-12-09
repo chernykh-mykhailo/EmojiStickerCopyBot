@@ -2,7 +2,7 @@
 import { h } from '../core/dom.js';
 import { FONTS, loadFont } from '../core/fonts.js';
 import { addPin } from '../core/pin.js';
-import { dragScroll } from '../core/drag-scroll.js';
+import { foldToggle } from '../core/strip.js';
 import { createCanvas } from '../core/media.js';
 import { t } from '../core/telegram.js';
 import { guard, toast } from '../core/ui.js';
@@ -73,26 +73,18 @@ export function templatesView() {
   updateButton();
   redraw();
 
-  // The result is one pinned strip; the toggle opens it into the whole grid
-  const grid = h('div', { class: 'strip' }, tiles);
-  dragScroll(grid);
-  const toggle = h('button', {
-    onclick: () => {
-      const open = grid.classList.toggle('open');
-      toggle.textContent = open ? t('▴ Згорнути', '▴ Fold') : t('▾ Усі шаблони', '▾ All templates');
-    },
-  }, t('▾ Усі шаблони', '▾ All templates'));
-
-  const actions = h('div', { class: 'row' }, toggle, selectAll);
+  // Only the previews stay pinned: a strip and one small row of buttons
+  const strip = h('div', { class: 'strip' }, tiles);
+  const actions = h('div', { class: 'row' }, foldToggle(strip, t('Усі шаблони', 'All templates')));
 
   return [
-    addPin(h('div', { class: 'pinned' },
-      h('input', {
+    h('div', { class: 'row' },
+      h('div', { class: 'grow' }, h('input', {
         type: 'text', value: state.text, maxLength: 20, placeholder: t('Твій текст', 'Your text'),
         oninput: (e) => { state.text = e.target.value; redraw(); },
-      }),
-      grid,
-      actions), 'templates', actions),
+      })),
+      selectAll),
+    addPin(h('div', { class: 'pinned' }, strip, actions), 'templates', actions),
     h('div', { class: 'folds' }, styleSections(state, redraw)),
     h('div', { class: 'dock' }, create),
   ];
