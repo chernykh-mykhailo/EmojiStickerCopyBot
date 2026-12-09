@@ -2,13 +2,20 @@
 
 import io
 
-from PIL import Image
+from PIL import Image, ImageChops
 
 from utils.image import ImageProcessor
 from web.media.errors import MediaError
 
 MAX_CUTOUT_FRAMES = 40
 CUTOUT_MODELS = ("isnet", "u2net", "silueta", "anime")
+
+
+def _on_white(frame: Image.Image) -> Image.Image:
+    """The models ignore transparency and see its black RGB as a dark object (black bars)"""
+    flat = Image.new("RGBA", frame.size, (255, 255, 255, 255))
+    flat.alpha_composite(frame)
+    return flat
 
 
 def cutout_sheet(
@@ -30,9 +37,11 @@ def cutout_sheet(
     result = Image.new("RGBA", sheet.size, (0, 0, 0, 0))
     for index in range(frames):
         frame = sheet.crop((0, height * index, width, height * (index + 1)))
-        cut = ImageProcessor.remove_background(frame, model=model)
+        cut = ImageProcessor.remove_background(_on_white(frame), model=model)
         if cut.size != (width, height):
             cut = cut.resize((width, height), Image.LANCZOS)
+        # what was transparent before stays transparent, whatever the model decided
+        cut.putalpha(ImageChops.multiply(cut.getchannel("A"), frame.getchannel("A")))
         result.paste(cut, (0, height * index))
         on_frame(index + 1)
     out = io.BytesIO()
