@@ -11,11 +11,10 @@
 .card > * + .row,
 .card > .chips + * { margin-top: 10px; }
 
-.row { display: flex; gap: 8px; align-items: center; }
-.row > .grow { flex: 1; min-width: 0; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.row > .grow { flex: 1; min-width: 140px; }
 
-.chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
-.chips::-webkit-scrollbar { display: none; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
 
 /* Sticker grid */
 .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
@@ -98,6 +97,18 @@ button.pack {
   border-radius: 22px 22px 0 0;
 }
 #sheet > div > * { margin-bottom: 10px; }
+
+#sheet.panel { background: none; pointer-events: none; }
+#sheet.panel > div { pointer-events: auto; max-height: 52vh; box-shadow: 0 -8px 30px rgba(0, 0, 0, .5); }
+
+/* Main action stays reachable above the tab bar */
+.dock {
+  position: sticky;
+  bottom: calc(84px + env(safe-area-inset-bottom));
+  z-index: 4;
+  padding-top: 10px;
+  background: linear-gradient(transparent, var(--bg) 40%);
+}
 
 #toast {
   position: fixed;

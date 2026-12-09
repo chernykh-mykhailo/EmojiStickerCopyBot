@@ -90,3 +90,6 @@ msg-web-pack-ready = ✅ The pack <b>{ $title }</b> is ready: <a href="{ $link }
 msg-web-pack-partial = ⚠️ Added { $added } of { $total } to <a href="{ $link }">{ $title }</a>. Reason: { $reason }
 msg-web-pack-failed = ❌ Could not build the pack <b>{ $title }</b>: { $reason }
 msg-web-banner-failed = ❌ Could not build the banner: { $reason }
+msg-studio = 🎨 <b>Studio</b>: templates, editor, banners and pack management.
+btn-studio = 🎨 Open the studio
+msg-studio-off = The studio is turned off for now.

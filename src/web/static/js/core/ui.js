@@ -26,11 +26,18 @@ const sheetBox = () => document.getElementById('sheet');
 
 export function openSheet(...children) {
   const box = sheetBox();
+  box.className = '';
   box.replaceChildren(h('div', {}, ...children));
   box.hidden = false;
   box.onclick = (e) => {
     if (e.target === box && !box.dataset.busy) closeSheet();
   };
+}
+
+/** A low sheet without a dark backdrop: the page behind stays visible and usable */
+export function openPanel(...children) {
+  openSheet(...children);
+  sheetBox().classList.add('panel');
 }
 
 /** A busy sheet cannot be closed by tapping outside */

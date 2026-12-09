@@ -1,14 +1,19 @@
 from aiogram import Bot
 from aiogram.types import BotCommand
 
+from core.config import config
+
 
 async def set_commands(bot: Bot):
+    studio = bool(config.webapp_url)  # the command exists only with the Mini App
     # Default (English)
     commands_en = [
         BotCommand(command="start", description="Main menu / Welcome"),
         BotCommand(command="packs", description="Manage sticker packs"),
         BotCommand(command="cancel", description="Cancel current action / Reset"),
     ]
+    if studio:
+        commands_en.insert(2, BotCommand(command="studio", description="Open the studio"))
 
     # Ukrainian
     commands_uk = [
@@ -16,6 +21,8 @@ async def set_commands(bot: Bot):
         BotCommand(command="packs", description="Керування паками"),
         BotCommand(command="cancel", description="Скасувати поточну дію / Скинути"),
     ]
+    if studio:
+        commands_uk.insert(2, BotCommand(command="studio", description="Відкрити студію"))
 
     # Set default commands
     await bot.set_my_commands(commands_en)

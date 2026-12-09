@@ -6,7 +6,7 @@ import { loadSource } from '../../core/media.js';
 import { t } from '../../core/telegram.js';
 import { toast } from '../../core/ui.js';
 import { imageLayer, shapeLayer, textLayer } from '../../render/scene.js';
-import { TEMPLATES } from '../../templates/index.js';
+import { openShapePicker } from '../shape-picker.js';
 import { addLayer } from './state.js';
 
 export function addPanel(onChange) {
@@ -14,14 +14,6 @@ export function addPanel(onChange) {
     addLayer(layer);
     onChange();
   };
-
-  const shapes = h('select', {
-    onchange: () => {
-      if (shapes.value) add(shapeLayer(shapes.value));
-    },
-  },
-  h('option', { value: '' }, t('➕ Фігура…', '➕ Shape…')),
-  TEMPLATES.map(({ id }) => h('option', { value: id }, id)));
 
   return card(t('Додати', 'Add'),
     h('div', { class: 'row' },
@@ -36,7 +28,7 @@ export function addPanel(onChange) {
           add(layer);
         },
       }, t('🔤 Текст', '🔤 Text')),
-      h('div', { class: 'grow' }, shapes),
+      h('button', { onclick: () => openShapePicker((id) => add(shapeLayer(id))) }, t('➕ Фігура', '➕ Shape')),
     ),
   );
 }

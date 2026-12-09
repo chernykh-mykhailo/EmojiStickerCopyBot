@@ -55,7 +55,7 @@ Templates with your text or logo, a layer editor (photo / GIF / text, effects), 
 
 1. Point a subdomain to the server and add an HTTPS proxy host (e.g. in Nginx Proxy Manager) to `http://172.17.0.1:3095`.
 2. Set `WEBAPP_URL=https://your.subdomain` in `.env`. Without it the web server stays off.
-3. `docker compose up -d --build`. The bot adds a menu button that opens the app.
+3. `docker compose up -d --build`. Send /studio to the bot to open the app.
 
 Statistics: set `ADMIN_ID` to your Telegram id and send `/stats` to the bot (users, packs, chat copying and conversions, queue waits and encoding time).
 

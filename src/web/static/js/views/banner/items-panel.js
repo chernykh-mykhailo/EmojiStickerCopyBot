@@ -8,7 +8,7 @@ import { t } from '../../core/telegram.js';
 import { guard, openSheet, toast } from '../../core/ui.js';
 import { renderScene } from '../../render/render.js';
 import { createScene, shapeLayer } from '../../render/scene.js';
-import { TEMPLATES } from '../../templates/index.js';
+import { openShapePicker } from '../shape-picker.js';
 import { banner } from './state.js';
 
 const SIDE = 256;
@@ -54,14 +54,6 @@ export function itemsPanel(onChange) {
     return onChange();
   };
 
-  const shapes = h('select', {
-    onchange: () => {
-      if (shapes.value) add(templateSource(shapes.value));
-    },
-  },
-  h('option', { value: '' }, t('➕ Фігура…', '➕ Shape…')),
-  TEMPLATES.map(({ id }) => h('option', { value: id }, id)));
-
   const list = h('div', { class: 'grid' }, banner.items.map((source, index) => {
     const canvas = createCanvas(96, 96);
     canvas.getContext('2d').drawImage(source.img, 0, 0, source.w, source.h, 0, 0, 96, 96);
@@ -79,7 +71,7 @@ export function itemsPanel(onChange) {
     h('div', { class: 'row' },
       h('button', { onclick: () => guard(() => openPackPicker(add)) }, t('📦 З паку', '📦 From pack')),
       filePicker(t('🖼 Свій файл', '🖼 Upload'), 'image/*,video/*', async (file) => add(await loadSource(file))),
-      h('div', { class: 'grow' }, shapes),
+      h('button', { onclick: () => openShapePicker((id) => add(templateSource(id))) }, t('➕ Фігура', '➕ Shape')),
     ),
     slider(t('Розмір', 'Size'), 15, 80, banner.itemSize, (v) => (banner.itemSize = v)),
     slider(t('Відступ', 'Gap'), 0, 150, banner.gap, (v) => (banner.gap = v)),

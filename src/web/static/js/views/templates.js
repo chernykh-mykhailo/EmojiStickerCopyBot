@@ -1,15 +1,14 @@
 // One text or logo applied to many templates at once
-import { card, chips, colorInput, filePicker, paletteRow } from '../core/controls.js';
 import { h } from '../core/dom.js';
 import { FONTS, loadFont } from '../core/fonts.js';
-import { createCanvas, loadSource } from '../core/media.js';
+import { createCanvas } from '../core/media.js';
 import { t } from '../core/telegram.js';
 import { guard, toast } from '../core/ui.js';
-import { MOTION_OPTIONS } from '../render/motion.js';
 import { renderScene } from '../render/render.js';
 import { createScene, shapeLayer } from '../render/scene.js';
 import { TEMPLATES } from '../templates/index.js';
 import { openPublishSheet } from './publish.js';
+import { openStylePanel } from './templates-style.js';
 
 const THUMB = 128;
 
@@ -67,38 +66,22 @@ export function templatesView() {
     },
   }, t('✓ Обрати всі', '✓ Select all'));
 
-  const colors = h('div', { class: 'row' });
-  const renderColors = () => colors.replaceChildren(
-    colorInput(state.fill, (v) => { state.fill = v; redraw(); }),
-    colorInput(state.line, (v) => { state.line = v; redraw(); }),
-    h('span', { class: 'muted' }, t('фон і контур', 'fill and outline')),
-  );
-  renderColors();
   updateButton();
   redraw();
 
   return [
-    h('h1', {}, t('Шаблони', 'Templates')),
-    card(t('Текст або лого', 'Text or logo'),
-      h('input', {
+    h('div', { class: 'row' },
+      h('div', { class: 'grow' }, h('input', {
         type: 'text', value: state.text, maxLength: 20, placeholder: t('Твій текст', 'Your text'),
         oninput: (e) => { state.text = e.target.value; redraw(); },
-      }),
-      h('div', { class: 'row' },
-        filePicker(t('⬆️ Лого / GIF', '⬆️ Logo / GIF'), 'image/*,video/*', async (file) => {
-          state.logo = await loadSource(file);
-          await redraw();
-        }),
-        h('button', { onclick: () => { state.logo = null; redraw(); } }, t('Прибрати', 'Remove')),
-      ),
-      chips(FONTS.map((f) => [f, f, `font-family:"${f}"`]), state.font, (v) => { state.font = v; redraw(); }),
+      })),
+      h('button', { onclick: () => openStylePanel(state, redraw) }, t('🎨 Стиль', '🎨 Style')),
     ),
-    card(t('Кольори', 'Colors'),
-      paletteRow((fill, line) => { Object.assign(state, { fill, line }); renderColors(); redraw(); }),
-      colors,
+    h('div', { class: 'row', style: 'margin:12px 0' },
+      selectAll,
+      h('span', { class: 'muted' }, t('Тапай шаблони, щоб обрати', 'Tap templates to pick')),
     ),
-    card(t('Рух', 'Motion'), chips(MOTION_OPTIONS, state.motion, (v) => { state.motion = v; })),
-    card(null, h('div', { class: 'row' }, selectAll), h('div', { class: 'grid' }, tiles)),
-    create,
+    h('div', { class: 'grid' }, tiles),
+    h('div', { class: 'dock' }, create),
   ];
 }

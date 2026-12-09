@@ -89,3 +89,6 @@ msg-web-pack-ready = ✅ Пак <b>{ $title }</b> готовий: <a href="{ $li
 msg-web-pack-partial = ⚠️ У пак <a href="{ $link }">{ $title }</a> додано { $added } з { $total }. Причина: { $reason }
 msg-web-pack-failed = ❌ Не вдалося зібрати пак <b>{ $title }</b>: { $reason }
 msg-web-banner-failed = ❌ Не вдалося зібрати банер: { $reason }
+msg-studio = 🎨 <b>Студія</b>: шаблони, редактор, банери та керування паками.
+btn-studio = 🎨 Відкрити студію
+msg-studio-off = Студія поки що вимкнена.
