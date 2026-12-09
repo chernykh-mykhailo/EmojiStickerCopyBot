@@ -31,3 +31,20 @@ class StickerSet(Base):
     set_type: Mapped[str] = mapped_column()  # regular, custom_emoji, animated, video
     sticker_count: Mapped[int] = mapped_column(default=0)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+
+class TaskStat(Base):
+    """One piece of heavy work done for the Mini App"""
+
+    __tablename__ = "task_stats"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    kind: Mapped[str] = mapped_column()  # e.g. "regular:video", "banner:mp4", "pack"
+    user_id: Mapped[int] = mapped_column(BigInteger)
+    items: Mapped[int] = mapped_column(default=1)
+    queue_ms: Mapped[int] = mapped_column(default=0)
+    work_ms: Mapped[int] = mapped_column(default=0)
+    ok: Mapped[bool] = mapped_column(default=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, server_default=func.now(), index=True
+    )

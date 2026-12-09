@@ -7,6 +7,9 @@ services:
       - .env
     volumes:
       - ./data:/app/data
+    # Mini App: reachable only for the reverse proxy through the docker bridge
+    ports:
+      - "172.17.0.1:3095:8090"
     logging:
       driver: "json-file"
       options:

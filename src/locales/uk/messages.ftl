@@ -83,3 +83,9 @@ prompt-copy = 📥 Надішли стікер або посилання на п
 btn-rename = ✏️ Перейменувати
 prompt-rename = ✏️ Надішли нову назву для паку <b>{$title}</b>:
 msg-pack-renamed = ✅ Пак перейменовано: <a href="https://t.me/addstickers/{$name}">{$title}</a>
+
+# Mini App
+msg-web-pack-ready = ✅ Пак <b>{ $title }</b> готовий: <a href="{ $link }">відкрити</a>
+msg-web-pack-partial = ⚠️ У пак <a href="{ $link }">{ $title }</a> додано { $added } з { $total }. Причина: { $reason }
+msg-web-pack-failed = ❌ Не вдалося зібрати пак <b>{ $title }</b>: { $reason }
+msg-web-banner-failed = ❌ Не вдалося зібрати банер: { $reason }

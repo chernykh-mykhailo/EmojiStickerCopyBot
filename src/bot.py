@@ -10,8 +10,9 @@ from core.logger import setup_logger
 from core.di import container
 from database.connection import DatabaseHelper
 from database.models import Base
-from handlers import common, packs, letter_generator
+from handlers import common, packs, letter_generator, stats
 from utils.commands import set_commands
+from web.launch import launch_web_app
 
 
 async def main():
@@ -32,13 +33,18 @@ async def main():
 
     # Register routers
     dp.include_router(common.router)
+    dp.include_router(stats.router)
     dp.include_router(packs.router)
     dp.include_router(letter_generator.router)
+
+    web_runner = await launch_web_app(bot)
 
     logger.info("Bot started!")
     try:
         await dp.start_polling(bot)
     finally:
+        if web_runner:
+            await web_runner.cleanup()
         await bot.session.close()
 
 

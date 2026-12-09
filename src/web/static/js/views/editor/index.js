@@ -1,0 +1,61 @@
+import { api } from '../../core/api.js';
+import { h } from '../../core/dom.js';
+import { t } from '../../core/telegram.js';
+import { guard, toast } from '../../core/ui.js';
+import { uploadSticker } from '../../render/export.js';
+import { openPublishSheet } from '../publish.js';
+import { addPanel } from './add-panel.js';
+import { effectsPanel } from './effects-panel.js';
+import { layerPanel } from './layer-panel.js';
+import { createStage } from './stage.js';
+import { editor, resetEditor } from './state.js';
+
+async function replaceSticker() {
+  const { packName, uid, type } = editor.replacing;
+  toast(t('Зберігаю…', 'Saving…'));
+  const asset = await uploadSticker(editor.scene, type);
+  await api(`/packs/${packName}/stickers/${uid}`, { method: 'PATCH', json: { asset } });
+  resetEditor();
+  toast(t('Стікер оновлено', 'Sticker updated'));
+}
+
+export function editorView(rerender) {
+  const panel = h('div');
+  const refresh = () => panel.replaceChildren(layerPanel(refresh));
+  refresh();
+
+  const save = h('button', {
+    class: 'primary wide',
+    onclick: () => guard(async () => {
+      if (!editor.scene.layers.length) throw new Error(t('Спершу додай щось', 'Add something first'));
+      if (!editor.replacing) return openPublishSheet([editor.scene]);
+      save.disabled = true;
+      try {
+        await replaceSticker();
+        rerender();
+      } finally {
+        save.disabled = false;
+      }
+      return undefined;
+    }),
+  }, editor.replacing ? t('Замінити стікер у паку', 'Replace the sticker') : t('Додати в пак', 'Add to a pack'));
+
+  const reset = h('button', {
+    class: 'wide',
+    onclick: () => {
+      resetEditor();
+      rerender();
+    },
+  }, t('Очистити', 'Clear'));
+
+  return [
+    h('h1', {}, editor.replacing ? t('Редагування стікера', 'Edit sticker') : t('Редактор', 'Editor')),
+    createStage(refresh),
+    addPanel(refresh),
+    panel,
+    effectsPanel(),
+    save,
+    h('div', { style: 'height:8px' }),
+    reset,
+  ];
+}

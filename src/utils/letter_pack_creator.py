@@ -5,6 +5,7 @@ import logging
 from PIL import Image, ImageDraw, ImageFont
 from aiogram import Bot
 from aiogram.types import BufferedInputFile, InputSticker
+from utils.heavy import run_heavy
 from utils.titles import build_pack_title
 
 logger = logging.getLogger(__name__)
@@ -293,7 +294,7 @@ async def create_letter_pack(
 
     # Render all letters in alphabet
     for char in alphabet:
-        sticker_data = generate_letter_image(char, **style_options)
+        sticker_data = await run_heavy(generate_letter_image, char, **style_options)
 
         emojis = LETTER_EMOJI_MAP.get(char.upper(), LETTER_EMOJI_MAP.get(char, [FALLBACK_EMOJI]))
 

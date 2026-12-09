@@ -1,0 +1,39 @@
+// A scene describes one sticker. Coordinates live in a CANVAS_SIZE square.
+export const CANVAS_SIZE = 512;
+const MOTION_SECONDS = 2;
+
+export const createScene = (layers = []) => ({
+  layers,
+  motion: 'none',
+  intensity: 50,
+  outline: false,
+  outlineColor: '#ffffff',
+  shadow: false,
+  glow: false,
+  glowColor: '#c6f24e',
+});
+
+const placed = (props) => ({ x: CANVAS_SIZE / 2, y: CANVAS_SIZE / 2, size: 100, angle: 0, ...props });
+
+export const textLayer = (text, props = {}) => placed({
+  kind: 'text', text, font: 'Montserrat', color: '#ffffff', stroke: '#111111', strokeWidth: 8, ...props,
+});
+
+/** box: the square the picture is fitted into at 100% size */
+export const imageLayer = (source, props = {}) => placed({ kind: 'image', source, box: 440, ...props });
+
+export const shapeLayer = (template, props = {}) => placed({
+  kind: 'shape', template, fill: '#2e4058', line: '#cfe8ff', text: '', font: 'Montserrat', logo: null, ...props,
+});
+
+const sourceOf = (layer) => (layer.kind === 'image' ? layer.source : layer.logo);
+
+/** Loop length in seconds; 0 means a still picture */
+export function duration(scene) {
+  const animated = scene.layers
+    .map(sourceOf)
+    .filter((source) => source && source.frames > 1)
+    .map((source) => source.frames / source.fps);
+  if (animated.length) return Math.max(...animated);
+  return scene.motion === 'none' ? 0 : MOTION_SECONDS;
+}

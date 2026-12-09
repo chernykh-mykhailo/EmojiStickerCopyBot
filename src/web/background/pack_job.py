@@ -1,0 +1,98 @@
+"""Creating a pack, or adding to one, from already uploaded stickers"""
+
+import asyncio
+import logging
+import time
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass, field
+
+from aiogram import Bot
+from aiogram.exceptions import TelegramRetryAfter
+
+from services.pack_service import PackService
+from services.stats_service import StatsService
+from web.assets import Asset
+from web.background.notify import failure_reason, notify
+from web.lookup import input_sticker
+
+logger = logging.getLogger(__name__)
+
+NEW_SET_SETTLE = 2  # Telegram needs a moment before a new set accepts more
+PAUSE_BETWEEN_ADDS = 0.4  # the same pace as pack copying in the chat
+FLOOD_RETRIES = 3
+
+
+@dataclass(frozen=True)
+class PackJob:
+    user_id: int
+    language: str
+    name: str
+    title: str
+    sticker_type: str
+    is_new: bool
+    items: list[tuple[Asset, list[str]]]
+    accepted: float = field(default_factory=time.monotonic)
+
+
+async def _patiently(call: Callable[[], Awaitable]):
+    """Waits out Telegram's flood limit instead of giving up"""
+    for _ in range(FLOOD_RETRIES):
+        try:
+            return await call()
+        except TelegramRetryAfter as e:
+            await asyncio.sleep(e.retry_after)
+    return await call()
+
+
+async def publish_pack(
+    bot: Bot, packs: PackService, stats: StatsService, job: PackJob
+):
+    added = 0
+    reason = None
+    try:
+        # Like pack copying in the chat: create with one sticker, then add the
+        # rest. A huge first request could time out and leave an unknown pack.
+        if job.is_new:
+            first = await input_sticker(*job.items[0])
+            await _patiently(
+                lambda: packs.create_new_set(
+                    job.user_id, job.name, job.title, [first], job.sticker_type
+                )
+            )
+            added = 1
+            await asyncio.sleep(NEW_SET_SETTLE)
+        for item in job.items[added:]:
+            sticker = await input_sticker(*item)
+            await _patiently(lambda: packs.add_sticker(job.user_id, job.name, sticker))
+            added += 1
+            await asyncio.sleep(PAUSE_BETWEEN_ADDS)
+    except Exception as e:
+        logger.exception(f"Publishing {job.name} stopped after {added} stickers")
+        reason = failure_reason(e)
+    # work_seconds is how long the user waited for the whole pack
+    await stats.record(
+        "pack",
+        job.user_id,
+        items=added,
+        work_seconds=time.monotonic() - job.accepted,
+        ok=reason is None,
+    )
+    await _report(bot, job, added, reason)
+
+
+async def _report(bot: Bot, job: PackJob, added: int, reason: str | None = None):
+    if reason is None:
+        key = "msg-web-pack-ready"
+    else:
+        key = "msg-web-pack-partial" if added else "msg-web-pack-failed"
+    await notify(
+        bot,
+        job.user_id,
+        job.language,
+        key,
+        title=job.title,
+        link=f"https://t.me/addstickers/{job.name}",
+        added=added,
+        total=len(job.items),
+        reason=reason or "",
+    )

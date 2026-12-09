@@ -1,0 +1,76 @@
+"""Encoding of rendered frames into files that Telegram accepts as stickers"""
+
+import io
+import os
+import tempfile
+from dataclasses import dataclass
+
+from PIL import Image
+
+from web.media.errors import MediaError
+from web.media.ffmpeg import run_ffmpeg
+from web.media.images import load_image, write_frames
+
+
+@dataclass(frozen=True)
+class StickerLimits:
+    side: int
+    static_bytes: int
+    video_bytes: int
+
+
+# Telegram limits per set type
+STICKER_TYPES = {
+    "custom_emoji": StickerLimits(side=100, static_bytes=64_000, video_bytes=64_000),
+    "regular": StickerLimits(side=512, static_bytes=500_000, video_bytes=256_000),
+}
+MAX_VIDEO_SECONDS = 2.95
+BITRATES_KBPS = (400, 250, 160, 110, 70, 45)
+
+
+def _square(img: Image.Image, side: int) -> Image.Image:
+    if img.size == (side, side):
+        return img
+    img.thumbnail((side, side), Image.LANCZOS)
+    canvas = Image.new("RGBA", (side, side), (0, 0, 0, 0))
+    canvas.paste(img, ((side - img.width) // 2, (side - img.height) // 2))
+    return canvas
+
+
+def _webp(img: Image.Image, **options) -> bytes:
+    out = io.BytesIO()
+    img.save(out, format="WEBP", **options)
+    return out.getvalue()
+
+
+def encode_static_sticker(data: bytes, sticker_type: str) -> bytes:
+    limits = STICKER_TYPES[sticker_type]
+    img = _square(load_image(data).convert("RGBA"), limits.side)
+
+    encoded = _webp(img, lossless=True)
+    for quality in range(95, 0, -10):
+        if len(encoded) <= limits.static_bytes:
+            return encoded
+        encoded = _webp(img, quality=quality)
+    return encoded
+
+
+def encode_video_sticker(frames: list[bytes], fps: int, sticker_type: str) -> bytes:
+    limits = STICKER_TYPES[sticker_type]
+    frames = frames[: int(fps * MAX_VIDEO_SECONDS)]
+
+    with tempfile.TemporaryDirectory() as tmp:
+        pattern = write_frames(frames, tmp, (limits.side, limits.side))
+        out = os.path.join(tmp, "out.webm")
+        # Lower the bitrate until the file fits into the limit
+        for kbps in BITRATES_KBPS:
+            run_ffmpeg(
+                "-framerate", str(fps), "-i", pattern,
+                "-c:v", "libvpx-vp9", "-row-mt", "1", "-pix_fmt", "yuva420p",
+                "-b:v", f"{kbps}k", "-maxrate", f"{kbps}k", "-bufsize", f"{kbps * 2}k",
+                "-auto-alt-ref", "0", "-an", out,
+            )
+            if os.path.getsize(out) <= limits.video_bytes:
+                with open(out, "rb") as f:
+                    return f.read()
+    raise MediaError("Animation is too complex to fit into Telegram's size limit")

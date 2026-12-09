@@ -1,4 +1,5 @@
 import logging
+from utils.heavy import run_heavy
 from utils.image import ImageProcessor
 from utils.video import VideoProcessor
 from aiogram import Bot
@@ -56,11 +57,20 @@ class StickerService:
         down_file = await bot.download_file(file.file_path)
         file_data = down_file.read()
 
+        # ffmpeg and rembg block for seconds: keep the bot answering meanwhile
+        return await run_heavy(
+            StickerService._convert, file_data, file.file_path, target_format, bg_model
+        )
+
+    @staticmethod
+    def _convert(
+        file_data: bytes, file_path: str, target_format: str, bg_model: str
+    ) -> tuple[bytes, str]:
         # Detect source type based on file path extension
-        is_source_video = file.file_path.endswith(
+        is_source_video = file_path.endswith(
             (".webm", ".mp4", ".gif", ".mov", ".mkv")
         )
-        is_source_anim = file.file_path.endswith(".tgs")
+        is_source_anim = file_path.endswith(".tgs")
 
         # 0. Handle Target: NOBG (Video or Static)
         if "nobg" in target_format:

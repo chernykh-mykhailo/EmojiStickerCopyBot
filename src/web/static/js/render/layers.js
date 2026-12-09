@@ -1,0 +1,65 @@
+// Drawing of single layers and their bounds (used for dragging)
+import { drawSource } from '../core/media.js';
+import { findTemplate } from '../templates/index.js';
+import { CANVAS_SIZE } from './scene.js';
+import { drawFittedText, drawText, measureText } from './text.js';
+
+const TEXT_SIZE = 90;
+
+function fit(source, box) {
+  const ratio = Math.min(box.w / source.w, box.h / source.h);
+  const w = source.w * ratio;
+  const h = source.h * ratio;
+  return { x: box.x + (box.w - w) / 2, y: box.y + (box.h - h) / 2, w, h };
+}
+
+const KINDS = {
+  text: {
+    size: (ctx, layer) => ({
+      w: measureText(ctx, layer.text, layer.font, TEXT_SIZE),
+      h: TEXT_SIZE * 1.15,
+    }),
+    draw: (ctx, layer) => drawText(ctx, layer.text, { ...layer, size: TEXT_SIZE }, 0, 0),
+  },
+  image: {
+    size: (ctx, layer) => fit(layer.source, { x: 0, y: 0, w: layer.box, h: layer.box }),
+    draw: (ctx, layer, time) => {
+      const { w, h } = KINDS.image.size(ctx, layer);
+      drawSource(ctx, layer.source, time, -w / 2, -h / 2, w, h);
+    },
+  },
+  shape: {
+    size: () => ({ w: CANVAS_SIZE, h: CANVAS_SIZE }),
+    draw: (ctx, layer, time) => {
+      ctx.translate(-CANVAS_SIZE / 2, -CANVAS_SIZE / 2);
+      const box = findTemplate(layer.template).draw(ctx, layer);
+      if (layer.logo) {
+        const { x, y, w, h } = fit(layer.logo, box);
+        drawSource(ctx, layer.logo, time, x, y, w, h);
+      } else if (layer.text) {
+        drawFittedText(ctx, layer.text, layer.font, layer.line, box);
+      }
+    },
+  },
+};
+
+export function drawLayer(ctx, layer, time) {
+  ctx.save();
+  ctx.translate(layer.x, layer.y);
+  ctx.rotate((layer.angle * Math.PI) / 180);
+  ctx.scale(layer.size / 100, layer.size / 100);
+  KINDS[layer.kind].draw(ctx, layer, time);
+  ctx.restore();
+}
+
+/** Is the point inside the layer? Takes rotation into account. */
+export function hitLayer(ctx, layer, x, y) {
+  const angle = (-layer.angle * Math.PI) / 180;
+  const dx = x - layer.x;
+  const dy = y - layer.y;
+  const localX = dx * Math.cos(angle) - dy * Math.sin(angle);
+  const localY = dx * Math.sin(angle) + dy * Math.cos(angle);
+  const { w, h } = KINDS[layer.kind].size(ctx, layer);
+  const scale = layer.size / 100;
+  return Math.abs(localX) <= (w * scale) / 2 && Math.abs(localY) <= (h * scale) / 2;
+}

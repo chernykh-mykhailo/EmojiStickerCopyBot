@@ -1,0 +1,46 @@
+import os
+import tempfile
+
+from web.media.errors import MediaError
+from web.media.ffmpeg import run_ffmpeg
+from web.media.images import write_frames
+
+GIF_MAX_WIDTH = 960  # full size GIFs get huge
+
+_OUTPUT_ARGS = {
+    "png": ["-frames:v", "1"],
+    "mp4": [
+        "-c:v", "libx264", "-preset", "veryfast", "-crf", "21",
+        "-pix_fmt", "yuv420p", "-movflags", "+faststart",
+    ],
+    "webm": [
+        "-c:v", "libvpx-vp9", "-row-mt", "1", "-pix_fmt", "yuva420p",
+        "-b:v", "0", "-crf", "34", "-deadline", "realtime", "-cpu-used", "5",
+    ],
+}
+BANNER_FORMATS = ("mp4", "gif", "webm", "png")
+
+
+def _gif_args(width: int) -> list[str]:
+    return [
+        "-filter_complex",
+        f"scale={min(width, GIF_MAX_WIDTH)}:-2:flags=lanczos,split[a][b];"
+        "[a]palettegen[p];[b][p]paletteuse=dither=bayer",
+        "-loop", "0",
+    ]
+
+
+def encode_banner(
+    frames: list[bytes], fps: int, size: tuple[int, int], fmt: str
+) -> bytes:
+    if fmt not in BANNER_FORMATS:
+        raise MediaError("Unknown format")
+    width, height = (side - side % 2 for side in size)  # yuv420p needs even sides
+
+    with tempfile.TemporaryDirectory() as tmp:
+        pattern = write_frames(frames, tmp, (width, height))
+        out = os.path.join(tmp, f"banner.{fmt}")
+        output_args = _gif_args(width) if fmt == "gif" else _OUTPUT_ARGS[fmt]
+        run_ffmpeg("-framerate", str(fps), "-i", pattern, *output_args, out)
+        with open(out, "rb") as f:
+            return f.read()

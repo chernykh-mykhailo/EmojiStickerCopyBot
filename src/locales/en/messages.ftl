@@ -84,3 +84,9 @@ prompt-copy = 📥 Send a sticker or a link to the pack you want to copy:
 btn-rename = ✏️ Rename
 prompt-rename = ✏️ Send a new title for the pack <b>{$title}</b>:
 msg-pack-renamed = ✅ Pack renamed: <a href="https://t.me/addstickers/{$name}">{$title}</a>
+
+# Mini App
+msg-web-pack-ready = ✅ The pack <b>{ $title }</b> is ready: <a href="{ $link }">open it</a>
+msg-web-pack-partial = ⚠️ Added { $added } of { $total } to <a href="{ $link }">{ $title }</a>. Reason: { $reason }
+msg-web-pack-failed = ❌ Could not build the pack <b>{ $title }</b>: { $reason }
+msg-web-banner-failed = ❌ Could not build the banner: { $reason }

@@ -1,0 +1,59 @@
+// Reusable form controls
+import { h } from './dom.js';
+import { guard } from './ui.js';
+
+export const card = (title, ...children) =>
+  h('div', { class: 'card' }, title ? h('h2', {}, title) : null, ...children);
+
+/** A row of buttons with one active. options: [value, label, cssText?][] */
+export function chips(options, current, onPick) {
+  const box = h('div', { class: 'chips' });
+  for (const [value, label, style] of options) {
+    const button = h('button', {
+      class: value === current ? 'on' : '',
+      onclick: () => {
+        box.querySelectorAll('button').forEach((b) => b.classList.remove('on'));
+        button.classList.add('on');
+        onPick(value);
+      },
+    }, label);
+    if (style) button.style.cssText = style;
+    box.append(button);
+  }
+  return box;
+}
+
+export const slider = (label, min, max, value, onInput) =>
+  h('label', { class: 'slider' }, label,
+    h('input', { type: 'range', min, max, value, oninput: (e) => onInput(+e.target.value) }));
+
+export const colorInput = (value, onInput) =>
+  h('input', { type: 'color', value, oninput: (e) => onInput(e.target.value) });
+
+export function filePicker(label, accept, onFile) {
+  const input = h('input', {
+    type: 'file',
+    accept,
+    hidden: true,
+    onchange: async () => {
+      const file = input.files[0];
+      input.value = '';
+      if (file) await guard(() => onFile(file));
+    },
+  });
+  return h('button', { onclick: (e) => e.target !== input && input.click() }, label, input);
+}
+
+export const PALETTES = [
+  ['#2e4058', '#cfe8ff'], ['#ffffff', '#111111'], ['#111111', '#ffffff'], ['#c6f24e', '#1b2405'],
+  ['#e8394a', '#ffffff'], ['#6d45f0', '#e6dcff'], ['#ff8a2a', '#2a1402'], ['#14b8a6', '#eafffb'],
+  ['#2f6bff', '#ffffff'], ['#ffd45c', '#4a2c00'], ['#ff5fa8', '#fff0f7'], ['#103d2b', '#6ee787'],
+];
+
+export function paletteRow(onPick) {
+  return h('div', { class: 'chips' }, PALETTES.map(([fill, line]) => {
+    const button = h('button', { class: 'swatch', onclick: () => onPick(fill, line) });
+    button.style.background = `linear-gradient(135deg, ${fill} 50%, ${line} 50%)`;
+    return button;
+  }));
+}

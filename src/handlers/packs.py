@@ -1,5 +1,6 @@
 import re
 import asyncio
+import time
 import logging
 from aiogram import Router, F, Bot, types, html
 from aiogram.filters import Command, StateFilter
@@ -8,6 +9,7 @@ from aiogram.fsm.state import State, StatesGroup
 from handlers.letter_generator import LetterGeneratorState
 from core.di import container
 from services.pack_service import PackService
+from services.stats_service import StatsService
 from services.sticker_service import StickerService
 from services.user_service import UserService
 from database.repositories.sticker_repo import StickerRepository
@@ -266,21 +268,22 @@ async def finalize_pack_setup(
 
         if file_id:
             # Quick Create flow: create with actual sticker
-            bg_model = data.get("bg_model", "isnet-general-use")
-            file_data, sticker_format = await sticker_service.download_and_process(
-                bot, file_id, target_format, bg_model=bg_model
-            )
-            input_sticker = sticker_service.create_input_sticker(
-                file_data, emoji, sticker_format
-            )
+            async with container.resolve(StatsService).timed("chat:create", user.id):
+                bg_model = data.get("bg_model", "isnet-general-use")
+                file_data, sticker_format = await sticker_service.download_and_process(
+                    bot, file_id, target_format, bg_model=bg_model
+                )
+                input_sticker = sticker_service.create_input_sticker(
+                    file_data, emoji, sticker_format
+                )
 
-            await pack_service.create_new_set(
-                user_id=user.id,
-                name=full_name,
-                title=title,
-                stickers=[input_sticker],
-                sticker_type=sticker_type,
-            )
+                await pack_service.create_new_set(
+                    user_id=user.id,
+                    name=full_name,
+                    title=title,
+                    stickers=[input_sticker],
+                    sticker_type=sticker_type,
+                )
 
             if isinstance(event, types.CallbackQuery):
                 await guest_safe_edit_text(
@@ -421,15 +424,16 @@ async def process_item(message: types.Message, state: FSMContext, bot: Bot):
         elif sticker_type == "video":
             target_format = "video"
 
-        file_data, sticker_format = await sticker_service.download_and_process(
-            bot, file_id, target_format, source_sticker=message.sticker
-        )
+        async with container.resolve(StatsService).timed("chat:add", message.from_user.id):
+            file_data, sticker_format = await sticker_service.download_and_process(
+                bot, file_id, target_format, source_sticker=message.sticker
+            )
 
-        input_sticker = sticker_service.create_input_sticker(
-            file_data, emoji, sticker_format
-        )
+            input_sticker = sticker_service.create_input_sticker(
+                file_data, emoji, sticker_format
+            )
 
-        await pack_service.add_sticker(message.from_user.id, full_name, input_sticker)
+            await pack_service.add_sticker(message.from_user.id, full_name, input_sticker)
 
         # If placeholder is active, delete it
         if data.get("placeholder_active"):
@@ -665,6 +669,9 @@ async def run_cloning(
 ):
     pack_service = container.resolve(PackService)
     sticker_service = container.resolve(StickerService)
+    started = time.monotonic()
+    copied = 0
+    ok = False
 
     try:
         source_set = await bot.get_sticker_set(source_name)
@@ -704,6 +711,7 @@ async def run_cloning(
         await pack_service.create_new_set(
             user_id, target_name, target_title, [input_sticker], set_type
         )
+        copied = 1
 
         # Wait a bit for Telegram to index the new set
         await asyncio.sleep(2)
@@ -725,6 +733,7 @@ async def run_cloning(
                 file_data, s.emoji or "😀", sticker_format
             )
             await pack_service.add_sticker(user_id, target_name, input_sticker)
+            copied = i
 
             # Update progress every 5 stickers or last one
             if (progress_msg_id or inline_message_id) and (i % 5 == 0 or i == total):
@@ -758,6 +767,7 @@ async def run_cloning(
 
             await asyncio.sleep(0.4)
 
+        ok = True
         await bot.send_message(
             user_id,
             l10n.get_text(
@@ -769,6 +779,14 @@ async def run_cloning(
         logger.exception(f"Error during cloning: {e}")
         await bot.send_message(
             user_id, f"❌ Error during cloning: {html.quote(str(e))}"
+        )
+    finally:
+        await container.resolve(StatsService).record(
+            "chat:copy",
+            user_id,
+            items=copied,
+            work_seconds=time.monotonic() - started,
+            ok=ok,
         )
 
 
@@ -1601,21 +1619,22 @@ async def add_item_to_pack(
             # We use the selected format for processing, but the pack type for final storage
             bg_model = data.get("bg_model", "isnet-general-use")
             source_stk = message.sticker if (message and not is_callback) else None
-            file_data, sticker_format = await sticker_service.download_and_process(
-                bot,
-                file_id,
-                target_format,
-                source_sticker=source_stk,
-                source_type=data.get("pending_sticker_type"),
-                is_source_emoji=data.get("pending_is_emoji"),
-                bg_model=bg_model,
-            )
+            async with container.resolve(StatsService).timed("chat:add", user.id):
+                file_data, sticker_format = await sticker_service.download_and_process(
+                    bot,
+                    file_id,
+                    target_format,
+                    source_sticker=source_stk,
+                    source_type=data.get("pending_sticker_type"),
+                    is_source_emoji=data.get("pending_is_emoji"),
+                    bg_model=bg_model,
+                )
 
-            input_sticker = sticker_service.create_input_sticker(
-                file_data, emoji, sticker_format
-            )
-            # Use creator_id of the pack so Telegram API never receives negative group chat ID
-            await pack_service.add_sticker(pack_info.creator_id, pack_name, input_sticker)
+                input_sticker = sticker_service.create_input_sticker(
+                    file_data, emoji, sticker_format
+                )
+                # Use creator_id of the pack so Telegram API never receives negative group chat ID
+                await pack_service.add_sticker(pack_info.creator_id, pack_name, input_sticker)
 
             msg_text = l10n.get_text(
                 locale,

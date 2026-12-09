@@ -7,6 +7,8 @@ from aiogram.fsm.state import State, StatesGroup
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
 from utils.letter_pack_creator import create_letter_pack, ALPHABETS
+from core.di import container
+from services.stats_service import StatsService
 from utils.titles import build_pack_title
 
 logger = logging.getLogger(__name__)
@@ -710,18 +712,20 @@ async def generate_and_create(event: types.Message | types.CallbackQuery, state:
 
     try:
         # Create pack via utils.letter_pack_creator
-        full_name = await create_letter_pack(
-            bot=bot,
-            user_id=event.from_user.id,
-            name_short=name_short,
-            title=title,
-            lang=lang,
-            style_options=style_options,
-        )
+        letters = len(ALPHABETS.get(lang.lower(), ALPHABETS["uk"]))
+        stats = container.resolve(StatsService)
+        async with stats.timed("chat:letters", event.from_user.id, items=letters):
+            full_name = await create_letter_pack(
+                bot=bot,
+                user_id=event.from_user.id,
+                name_short=name_short,
+                title=title,
+                lang=lang,
+                style_options=style_options,
+            )
 
         # Attempt to save to local database if DB service / DI exists
         try:
-            from core.di import container
             from database.repositories.sticker_repo import StickerRepository
             sticker_repo = container.resolve(StickerRepository)
             alphabet = ALPHABETS.get(lang.lower(), ALPHABETS["uk"])

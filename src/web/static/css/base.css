@@ -1,0 +1,33 @@
+:root {
+  --bg: #14121f;
+  --card: #1e1b2e;
+  --soft: #2a2640;
+  --line: #36314f;
+  --text: #f3f1fa;
+  --muted: #9d97b8;
+  --accent: #c6f24e;
+  --accent-ink: #1b2405;
+  --danger: #ff6b7a;
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 500 14px/1.4 Montserrat, system-ui, sans-serif;
+  padding-bottom: calc(86px + env(safe-area-inset-bottom));
+}
+
+h1 { font: 800 20px Unbounded, Montserrat, sans-serif; margin: 4px 0 14px; }
+h2 {
+  font-size: 11px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 0 0 10px;
+}
+
+.muted { color: var(--muted); }

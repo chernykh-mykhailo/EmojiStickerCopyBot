@@ -3,6 +3,8 @@ from aiogram import Bot
 from database.connection import DatabaseHelper
 from database.repositories.user_repo import UserRepository
 from database.repositories.sticker_repo import StickerRepository
+from database.repositories.stats_repo import StatsRepository
+from services.stats_service import StatsService
 from services.user_service import UserService
 from services.sticker_service import StickerService
 from services.pack_service import PackService
@@ -19,6 +21,7 @@ def setup_di() -> punq.Container:
     # Repositories
     container.register(UserRepository)
     container.register(StickerRepository)
+    container.register(StatsRepository)
 
     # Bot
     container.register(Bot, instance=bot)
@@ -27,6 +30,7 @@ def setup_di() -> punq.Container:
     container.register(UserService)
     container.register(StickerService)
     container.register(PackService)
+    container.register(StatsService)
 
     return container
 

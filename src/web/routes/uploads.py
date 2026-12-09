@@ -1,0 +1,52 @@
+"""Files coming from the browser"""
+
+import asyncio
+
+from aiohttp import web
+
+from web import media
+from web.context import ASSETS, ENCODER, HEAVY, STATS
+from web.errors import ApiError
+from web.params import int_field, read_form, sticker_type_field
+from web.timing import timed_slot
+
+routes = web.RouteTableDef()
+
+MAX_STICKER_FRAMES = 90
+MAX_SOURCE_BYTES = 20 * 1024 * 1024
+
+
+@routes.post("/api/assets")
+async def create_asset(request: web.Request):
+    """Receives rendered frames; the sticker is encoded in the background"""
+    fields, frames = await read_form(request)
+    sticker_type = sticker_type_field(fields)
+    if not 1 <= len(frames) <= MAX_STICKER_FRAMES:
+        raise ApiError("Bad frame count")
+
+    is_video = len(frames) > 1
+    fps = int_field(fields, "fps", 1, 30) if is_video else 0
+    encoding = request.app[ENCODER].start(
+        request["user_id"], frames, fps, sticker_type
+    )
+    fmt = "video" if is_video else "static"
+    asset_id = request.app[ASSETS].add(request["user_id"], encoding, fmt)
+    return web.json_response({"asset": asset_id, "format": fmt})
+
+
+@routes.post("/api/decode")
+async def decode(request: web.Request):
+    """GIF or video -> sprite sheet for the editor"""
+    _, files = await read_form(request)
+    if len(files) != 1 or len(files[0]) > MAX_SOURCE_BYTES:
+        raise ApiError("Send one file up to 20 MB")
+    slot = timed_slot(
+        request.app[HEAVY], request.app[STATS], "decode", request["user_id"]
+    )
+    async with slot:
+        png, count, fps = await asyncio.to_thread(media.decode_animation, files[0])
+    return web.Response(
+        body=png,
+        content_type="image/png",
+        headers={"X-Frames": str(count), "X-Fps": str(fps)},
+    )

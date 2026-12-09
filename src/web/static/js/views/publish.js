@@ -1,0 +1,97 @@
+// Bottom sheet that turns scenes into stickers of a new or existing pack
+import { api } from '../core/api.js';
+import { chips } from '../core/controls.js';
+import { h } from '../core/dom.js';
+import { splitEmojis } from '../core/emojis.js';
+import { keepOpen, t, tg } from '../core/telegram.js';
+import { closeSheet, guard, openSheet, setSheetBusy } from '../core/ui.js';
+import { uploadSticker } from '../render/export.js';
+
+const NEW_PACK = '';
+
+async function publish(scenes, { type, packName, title, emojis }, onProgress) {
+  const items = [];
+  for (const scene of scenes) {
+    items.push({ asset: await uploadSticker(scene, type), emojis });
+    onProgress(items.length);
+  }
+  await api('/publish', { method: 'POST', json: { type, packName, title, items } });
+}
+
+function showQueued() {
+  openSheet(
+    h('h1', {}, t('Збираю пак ⏳', 'Building the pack ⏳')),
+    h('p', {}, t(
+      'Апку можна закрити: бот напише в чат, коли пак буде готовий.',
+      'You can close the app: the bot will message you when the pack is ready.',
+    )),
+    h('button', {
+      class: 'primary wide',
+      onclick: () => (tg?.initData ? tg.close() : closeSheet()),
+    }, t('Закрити апку', 'Close the app')),
+  );
+}
+
+export async function openPublishSheet(scenes) {
+  const { packs } = await api('/packs');
+  const form = { type: 'custom_emoji', packName: NEW_PACK };
+
+  const title = h('input', { type: 'text', placeholder: t('Назва паку', 'Pack title'), maxLength: 50 });
+  const emoji = h('input', { type: 'text', value: '⭐', maxLength: 16 });
+  const target = h('select', {
+    onchange: () => {
+      form.packName = target.value;
+      title.hidden = Boolean(target.value);
+    },
+  });
+  const fillTargets = () => {
+    form.packName = NEW_PACK;
+    title.hidden = false;
+    target.replaceChildren(
+      h('option', { value: NEW_PACK }, t('➕ Новий пак', '➕ New pack')),
+      ...packs.filter((p) => p.type === form.type).map((p) => h('option', { value: p.name }, p.title)),
+    );
+  };
+  fillTargets();
+
+  const progress = h('progress', { max: scenes.length, value: 0, hidden: true });
+  const submit = h('button', {
+    class: 'primary wide',
+    onclick: () => guard(async () => {
+      if (!form.packName && !title.value.trim()) throw new Error(t('Введи назву паку', 'Enter a title'));
+      submit.disabled = true;
+      progress.hidden = false;
+      setSheetBusy(true);
+      keepOpen(true);
+      try {
+        const emojis = splitEmojis(emoji.value);
+        const options = { ...form, title: title.value, emojis: emojis.length ? emojis : ['⭐'] };
+        await publish(scenes, options, (done) => (progress.value = done));
+        setSheetBusy(false);
+        showQueued();
+      } finally {
+        keepOpen(false);
+        setSheetBusy(false);
+        submit.disabled = false;
+      }
+    }),
+  }, t(`Створити (${scenes.length})`, `Create (${scenes.length})`));
+
+  openSheet(
+    h('h2', {}, t('Куди додати', 'Destination')),
+    chips(
+      [['custom_emoji', t('😀 Емодзі', '😀 Emoji')], ['regular', t('🖼 Стікери', '🖼 Stickers')]],
+      form.type,
+      (type) => {
+        form.type = type;
+        fillTargets();
+      },
+    ),
+    target,
+    title,
+    h('h2', {}, t('Звʼязаний емодзі', 'Related emoji')),
+    emoji,
+    progress,
+    submit,
+  );
+}

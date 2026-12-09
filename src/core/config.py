@@ -1,5 +1,5 @@
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from pydantic import Field
+from pydantic import Field, field_validator
 
 
 class Settings(BaseSettings):
@@ -7,6 +7,16 @@ class Settings(BaseSettings):
     database_url: str = Field("sqlite+aiosqlite:///bot.db", alias="DATABASE_URL")
     log_level: str = Field("INFO", alias="LOG_LEVEL")
     default_locale: str = Field("uk", alias="DEFAULT_LOCALE")
+    # Telegram id of the owner, who may call /stats; 0 means nobody
+    admin_id: int = Field(0, alias="ADMIN_ID")
+    # Mini App is off until a public HTTPS address is set
+    webapp_url: str = Field("", alias="WEBAPP_URL")
+    webapp_port: int = Field(8090, alias="WEBAPP_PORT")
+
+    @field_validator("admin_id", mode="before")
+    @classmethod
+    def empty_admin_id(cls, value):
+        return value or 0  # "ADMIN_ID=" must not stop the bot from starting
 
     model_config = SettingsConfigDict(
         env_file=".env",
