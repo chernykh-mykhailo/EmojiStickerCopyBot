@@ -1,13 +1,12 @@
 // Choosing what flies across the banner
-import { api, telegramFile } from '../../core/api.js';
 import { card, filePicker, slider } from '../../core/controls.js';
 import { h } from '../../core/dom.js';
-import { createCanvas, loadSource, withType } from '../../core/media.js';
-import { stickerPreview } from '../../core/sticker-preview.js';
+import { createCanvas, loadSource } from '../../core/media.js';
 import { t } from '../../core/telegram.js';
-import { guard, openSheet, toast } from '../../core/ui.js';
+import { guard, toast } from '../../core/ui.js';
 import { renderScene } from '../../render/render.js';
 import { createScene, shapeLayer } from '../../render/scene.js';
+import { openPackPicker } from '../pack-picker.js';
 import { openShapePicker } from '../shape-picker.js';
 import { banner } from './state.js';
 
@@ -18,32 +17,6 @@ export function templateSource(id) {
   const canvas = createCanvas(SIDE, SIDE);
   renderScene(canvas.getContext('2d'), createScene([shapeLayer(id)]), 0, SIDE);
   return { img: canvas, frames: 1, fps: 0, w: SIDE, h: SIDE, shape: id };
-}
-
-// TGS cannot be drawn here, so animated stickers use their still thumbnail
-async function stickerSource(sticker) {
-  const isTgs = sticker.format === 'animated';
-  const blob = await telegramFile(isTgs ? sticker.thumb_id : sticker.file_id);
-  return loadSource(await withType(blob));
-}
-
-async function openPackPicker(add) {
-  const { packs } = await api('/packs');
-  if (!packs.length) return toast(t('Паків ще нема', 'No packs yet'));
-  const grid = h('div', { class: 'grid' });
-  const select = h('select', { onchange: () => guard(show) },
-    packs.map((p) => h('option', { value: p.name }, p.title)));
-
-  async function show() {
-    const pack = await api(`/packs/${select.value}`);
-    grid.replaceChildren(...pack.stickers.map((sticker) => h('button', {
-      class: 'tile',
-      onclick: () => guard(async () => add(await stickerSource(sticker))),
-    }, stickerPreview(sticker))));
-  }
-
-  openSheet(select, grid);
-  return show();
 }
 
 export function itemsPanel(onChange) {

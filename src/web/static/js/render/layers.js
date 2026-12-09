@@ -1,5 +1,5 @@
 // Drawing of single layers and their bounds (used for dragging)
-import { drawSource } from '../core/media.js';
+import { createCanvas, drawSource } from '../core/media.js';
 import { findTemplate } from '../templates/index.js';
 import { CANVAS_SIZE } from './scene.js';
 import { drawFittedText, drawText, measureText } from './text.js';
@@ -11,6 +11,22 @@ function fit(source, box) {
   const w = source.w * ratio;
   const h = source.h * ratio;
   return { x: box.x + (box.w - w) / 2, y: box.y + (box.h - h) / 2, w, h };
+}
+
+/** The photo, covering the whole canvas and cut to the template's silhouette */
+function photoInShape(template, layer, time) {
+  const result = createCanvas(CANVAS_SIZE, CANVAS_SIZE);
+  const ctx = result.getContext('2d');
+  const { photo } = layer;
+  const ratio = Math.max(CANVAS_SIZE / photo.w, CANVAS_SIZE / photo.h);
+  const w = photo.w * ratio;
+  const h = photo.h * ratio;
+  drawSource(ctx, photo, time, (CANVAS_SIZE - w) / 2, (CANVAS_SIZE - h) / 2, w, h);
+  const mask = createCanvas(CANVAS_SIZE, CANVAS_SIZE);
+  template.draw(mask.getContext('2d'), { ...layer, fill: '#000', line: '#000' });
+  ctx.globalCompositeOperation = 'destination-in';
+  ctx.drawImage(mask, 0, 0);
+  return result;
 }
 
 const KINDS = {
@@ -44,7 +60,10 @@ const KINDS = {
     size: () => ({ w: CANVAS_SIZE, h: CANVAS_SIZE }),
     draw: (ctx, layer, time) => {
       ctx.translate(-CANVAS_SIZE / 2, -CANVAS_SIZE / 2);
-      const box = findTemplate(layer.template).draw(ctx, layer);
+      const template = findTemplate(layer.template);
+      // with a photo, only the outline is painted over it
+      if (layer.photo) ctx.drawImage(photoInShape(template, layer, time), 0, 0);
+      const box = template.draw(ctx, layer.photo ? { ...layer, fill: 'rgba(0,0,0,0)' } : layer);
       if (layer.logo) {
         const { x, y, w, h } = fit(layer.logo, box);
         drawSource(ctx, layer.logo, time, x, y, w, h);
