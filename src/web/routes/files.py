@@ -24,6 +24,11 @@ async def index(request: web.Request):
     return web.Response(text=html, content_type="text/html")
 
 
+@routes.get("/favicon.ico")
+async def favicon(request: web.Request):
+    return web.Response(status=204)  # browsers ask every time; there is no icon to give
+
+
 @routes.get("/api/file/{file_id}")
 async def get_file(request: web.Request):
     # Direct Telegram file URLs contain the bot token, so proxy the bytes

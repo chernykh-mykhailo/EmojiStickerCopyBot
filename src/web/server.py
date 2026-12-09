@@ -48,11 +48,15 @@ def create_app(
 
 
 class _QuietFiles(logging.Filter):
-    """A pack opens with dozens of thumbnail requests: log only the failed ones"""
+    """Opening the app loads ~50 scripts and a pack adds dozens of thumbnails: log only failures"""
+
+    NOISY = ("GET /static/", "GET /api/file/")
 
     def filter(self, record: logging.LogRecord) -> bool:
         message = record.getMessage()
-        return "GET /api/file/" not in message or ' 200 ' not in message
+        if not any(path in message for path in self.NOISY):
+            return True
+        return not (" 200 " in message or " 304 " in message)
 
 
 async def start_web_app(app: web.Application, port: int) -> web.AppRunner:
