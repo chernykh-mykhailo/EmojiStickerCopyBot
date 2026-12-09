@@ -21,6 +21,18 @@ const KINDS = {
     }),
     draw: (ctx, layer) => drawText(ctx, layer.text, { ...layer, size: TEXT_SIZE }, 0, 0),
   },
+  /** A plain backdrop, e.g. for letters: circle or rounded square */
+  tile: {
+    size: () => ({ w: CANVAS_SIZE, h: CANVAS_SIZE }),
+    draw: (ctx, layer) => {
+      const half = CANVAS_SIZE / 2;
+      ctx.fillStyle = layer.color;
+      ctx.beginPath();
+      if (layer.shape === 'circle') ctx.arc(0, 0, half - 20, 0, Math.PI * 2);
+      else ctx.roundRect(-half + 20, -half + 20, CANVAS_SIZE - 40, CANVAS_SIZE - 40, 90);
+      ctx.fill();
+    },
+  },
   image: {
     size: (ctx, layer) => fit(layer.source, { x: 0, y: 0, w: layer.box, h: layer.box }),
     draw: (ctx, layer, time) => {

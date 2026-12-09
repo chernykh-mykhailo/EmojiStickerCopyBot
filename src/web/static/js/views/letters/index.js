@@ -1,0 +1,61 @@
+// An alphabet pack with a live preview of every letter
+import { card, chips, colorInput } from '../../core/controls.js';
+import { h } from '../../core/dom.js';
+import { FONTS, loadFont } from '../../core/fonts.js';
+import { createCanvas } from '../../core/media.js';
+import { t } from '../../core/telegram.js';
+import { guard } from '../../core/ui.js';
+import { renderScene } from '../../render/render.js';
+import { openPublishSheet } from '../publish.js';
+import { ALPHABETS, letterScene, style, TILE_COLORS } from './scene.js';
+
+const THUMB = 96;
+
+export function lettersView() {
+  const grid = h('div', { class: 'grid letters' });
+  const redraw = async () => {
+    const chars = ALPHABETS[style.alphabet];
+    await loadFont(style.font, chars.join(''));
+    grid.replaceChildren(...chars.map((char) => {
+      const canvas = createCanvas(THUMB, THUMB);
+      renderScene(canvas.getContext('2d'), letterScene(char), 0, THUMB);
+      return h('div', {}, canvas);
+    }));
+  };
+  const set = (key) => (value) => {
+    style[key] = value;
+    redraw();
+  };
+  const options = (key, list) => chips(list, style[key], set(key));
+
+  const swatches = h('div', { class: 'chips' }, TILE_COLORS.map((color) => {
+    const button = h('button', { class: 'swatch', onclick: () => set('tileColor')(color) });
+    button.style.background = color;
+    return button;
+  }));
+  const color = (key) => colorInput(style[key], set(key));
+
+  redraw();
+  return [
+    h('h1', {}, t('Літери', 'Letters')),
+    grid,
+    card(t('Абетка', 'Alphabet'), options('alphabet', [['uk', 'Українська'], ['en', 'English']])),
+    card(t('Шрифт', 'Font'), chips(FONTS.map((f) => [f, f, `font-family:"${f}"`]), style.font, set('font'))),
+    card(t('Колір літери', 'Letter color'),
+      options('gradient', [[false, t('Один колір', 'Solid')], [true, t('Градієнт', 'Gradient')]]),
+      h('div', { class: 'row' }, color('color'), color('color2'),
+        h('span', { class: 'muted' }, t('другий — для градієнта', 'second one is for the gradient')))),
+    card(t('Обведення', 'Outline'),
+      options('outline', [[0, t('Без', 'None')], [3, t('Тонке', 'Thin')], [6, t('Середнє', 'Medium')], [10, t('Товсте', 'Thick')]]),
+      h('div', { class: 'row' }, color('outlineColor'))),
+    card(t('Фон', 'Background'),
+      options('tile', [['none', t('Без фону', 'None')], ['circle', t('Коло', 'Circle')], ['square', t('Квадрат', 'Square')]]),
+      swatches,
+      h('div', { class: 'row' }, color('tileColor'))),
+    h('div', { class: 'dock' },
+      h('button', {
+        class: 'primary wide',
+        onclick: () => guard(() => openPublishSheet(ALPHABETS[style.alphabet].map(letterScene))),
+      }, t('Створити пак літер', 'Create letter pack'))),
+  ];
+}

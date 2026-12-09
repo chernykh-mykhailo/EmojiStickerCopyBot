@@ -20,6 +20,8 @@ export const textLayer = (text, props = {}) => placed({
 });
 
 /** box: the square the picture is fitted into at 100% size */
+export const tileLayer = (shape, color) => placed({ kind: 'tile', shape, color });
+
 export const imageLayer = (source, props = {}) => placed({ kind: 'image', source, box: 440, ...props });
 
 export const shapeLayer = (template, props = {}) => placed({

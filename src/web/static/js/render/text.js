@@ -5,6 +5,14 @@ export function measureText(ctx, text, font, size) {
   return ctx.measureText(text).width;
 }
 
+// color may be a [top, bottom] pair
+function verticalGradient(ctx, [top, bottom], y, size) {
+  const gradient = ctx.createLinearGradient(0, y - size * 0.4, 0, y + size * 0.4);
+  gradient.addColorStop(0, top);
+  gradient.addColorStop(1, bottom);
+  return gradient;
+}
+
 export function drawText(ctx, text, { font, size, color, stroke, strokeWidth }, x, y) {
   ctx.font = fontSpec(font, size);
   ctx.textAlign = 'center';
@@ -15,7 +23,7 @@ export function drawText(ctx, text, { font, size, color, stroke, strokeWidth }, 
     ctx.strokeStyle = stroke;
     ctx.strokeText(text, x, y);
   }
-  ctx.fillStyle = color;
+  ctx.fillStyle = Array.isArray(color) ? verticalGradient(ctx, color, y, size) : color;
   ctx.fillText(text, x, y);
 }
 
