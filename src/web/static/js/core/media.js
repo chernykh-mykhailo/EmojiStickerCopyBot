@@ -13,9 +13,12 @@ export function loadImage(blob) {
 }
 
 export async function loadSource(blob) {
-  if (blob.type === 'image/gif' || blob.type.startsWith('video/')) return decodeAnimation(blob);
+  // the original is kept so a saved banner can rebuild the source later
+  if (blob.type === 'image/gif' || blob.type.startsWith('video/')) {
+    return { ...(await decodeAnimation(blob)), blob };
+  }
   const img = await loadImage(blob);
-  return { img, frames: 1, fps: 0, w: img.width || 512, h: img.height || 512 };
+  return { img, frames: 1, fps: 0, w: img.width || 512, h: img.height || 512, blob };
 }
 
 // GIF and video are split into frames on the server: not every WebView can do it

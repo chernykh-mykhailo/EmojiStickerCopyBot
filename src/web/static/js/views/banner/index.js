@@ -4,6 +4,7 @@ import { h } from '../../core/dom.js';
 import { keepOpen, t } from '../../core/telegram.js';
 import { guard, toast } from '../../core/ui.js';
 import { drawBanner } from './draw.js';
+import { historyPanel, saveBanner } from './history.js';
 import { itemsPanel } from './items-panel.js';
 import { sendBanner } from './send.js';
 import { banner, bannerSize, SIZES } from './state.js';
@@ -29,7 +30,7 @@ function createPreview() {
   return { element: h('div', { class: 'card stage' }, canvas), resize };
 }
 
-export function bannerView() {
+export function bannerView(reload) {
   const preview = createPreview();
   const items = h('div');
   const refreshItems = () => items.replaceChildren(itemsPanel(refreshItems));
@@ -49,6 +50,7 @@ export function bannerView() {
       keepOpen(true);
       try {
         await sendBanner((done) => (progress.value = done));
+        await saveBanner().catch(console.error); // history is a bonus, never fail the send
         toast(t('Апку можна закрити: банер прийде в чат', 'You can close the app: the banner will arrive in the chat'));
       } finally {
         keepOpen(false);
@@ -60,6 +62,7 @@ export function bannerView() {
 
   return [
     h('h1', {}, t('Банер', 'Banner')),
+    historyPanel(reload),
     chips(SIZES.map(([id, w, height]) => [id, `${labels[id]} ${w}×${height}`]), banner.size, (v) => {
       banner.size = v;
       preview.resize();

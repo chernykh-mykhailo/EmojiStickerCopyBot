@@ -14,10 +14,10 @@ import { banner } from './state.js';
 const SIDE = 256;
 const MAX_ITEMS = 12;
 
-function templateSource(id) {
+export function templateSource(id) {
   const canvas = createCanvas(SIDE, SIDE);
   renderScene(canvas.getContext('2d'), createScene([shapeLayer(id)]), 0, SIDE);
-  return { img: canvas, frames: 1, fps: 0, w: SIDE, h: SIDE };
+  return { img: canvas, frames: 1, fps: 0, w: SIDE, h: SIDE, shape: id };
 }
 
 // TGS cannot be drawn here, so animated stickers use their still thumbnail

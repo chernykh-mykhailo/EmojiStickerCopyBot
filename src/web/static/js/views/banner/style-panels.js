@@ -35,7 +35,7 @@ export function backgroundPanel() {
       colorInput(banner.background.colors[0], (v) => setGradient([v, v])),
       filePicker(t('Своє фото', 'Photo'), 'image/*', async (file) => {
         const img = await loadImage(file);
-        const image = { img, frames: 1, fps: 0, w: img.width, h: img.height };
+        const image = { img, frames: 1, fps: 0, w: img.width, h: img.height, blob: file };
         Object.assign(banner.background, { kind: 'image', image });
       }),
       h('button', { onclick: () => (banner.background.kind = 'none') }, t('Без фону', 'None')),

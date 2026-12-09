@@ -26,6 +26,8 @@ export const banner = {
   titleColor: '#ffffff',
   titleSize: 30,
   format: 'mp4',
+  /** id of the saved banner being edited, so sending it again updates that entry */
+  historyId: null,
 };
 
 export function bannerSize() {
