@@ -1,5 +1,5 @@
 export const FONTS = [
-  'Montserrat', 'Dela Gothic One', 'Russo One', 'Rubik Mono One',
+  'Montserrat', 'Dela Gothic One', 'Oswald', 'Rubik Mono One',
   'Unbounded', 'Lobster', 'Caveat', 'Press Start 2P',
 ];
 
