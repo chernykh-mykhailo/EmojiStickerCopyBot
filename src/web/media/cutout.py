@@ -13,7 +13,7 @@ MAX_CUTOUT_FRAMES = 40
 def cutout_sheet(data: bytes, frames: int) -> bytes:
     """Cuts the background out of every frame of a PNG sprite sheet"""
     if not 1 <= frames <= MAX_CUTOUT_FRAMES:
-        raise MediaError(f"Too many frames: at most {MAX_CUTOUT_FRAMES}")
+        raise MediaError(f"Too many frames, at most {MAX_CUTOUT_FRAMES}")
     try:
         sheet = Image.open(io.BytesIO(data)).convert("RGBA")
     except OSError as e:

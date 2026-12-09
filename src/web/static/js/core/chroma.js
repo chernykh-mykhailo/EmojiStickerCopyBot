@@ -42,13 +42,17 @@ export async function keyOut(source, color, tolerance) {
   return { ...source, img: out };
 }
 
-/** The server's neural cut-out (the same one the bot uses); slow, so the caller shows a notice */
+// Must match MAX_CUTOUT_FRAMES on the server
+export const CUTOUT_FRAMES = 40;
+
+/** The server's neural cut-out (the same one the bot uses). Longer animations are trimmed to the first frames. */
 export async function cutOut(source) {
-  const sheet = createCanvas(source.w, source.h * source.frames);
+  const frames = Math.min(source.frames, CUTOUT_FRAMES);
+  const sheet = createCanvas(source.w, source.h * frames);
   sheet.getContext('2d').drawImage(source.img, 0, 0);
   const form = new FormData();
-  form.append('frames', String(source.frames));
+  form.append('frames', String(frames));
   form.append('file', await toBlob(sheet), 'sheet.png');
   const response = await api('/cutout', { method: 'POST', form, raw: true });
-  return { ...source, img: await loadImage(await response.blob()) };
+  return { ...source, frames, img: await loadImage(await response.blob()) };
 }

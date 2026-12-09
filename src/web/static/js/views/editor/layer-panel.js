@@ -3,7 +3,7 @@ import { card, chips, colorInput, paletteRow, slider } from '../../core/controls
 import { h } from '../../core/dom.js';
 import { FONTS, loadFont } from '../../core/fonts.js';
 import { t } from '../../core/telegram.js';
-import { cornerColor, cutOut, keyOut } from '../../core/chroma.js';
+import { CUTOUT_FRAMES, cornerColor, cutOut, keyOut } from '../../core/chroma.js';
 import { openShapePicker } from '../shape-picker.js';
 import { guard, toast } from '../../core/ui.js';
 import { editor, raiseLayer, removeLayer } from './state.js';
@@ -51,6 +51,9 @@ const keyControls = (layer, onChange) => {
         layer.keyOn = false;
         layer.source = await cutOut(layer.base);
         layer.smartOn = true;
+        if (layer.base.frames > CUTOUT_FRAMES) {
+          toast(t(`Анімацію обрізано до перших ${CUTOUT_FRAMES} кадрів`, `Animation trimmed to the first ${CUTOUT_FRAMES} frames`));
+        }
       }
       onChange();
     }),
