@@ -1,6 +1,7 @@
 // One text or logo applied to many templates at once
 import { h } from '../core/dom.js';
 import { FONTS, loadFont } from '../core/fonts.js';
+import { addPin } from '../core/pin.js';
 import { dragScroll } from '../core/drag-scroll.js';
 import { createCanvas } from '../core/media.js';
 import { t } from '../core/telegram.js';
@@ -82,14 +83,16 @@ export function templatesView() {
     },
   }, t('▾ Усі шаблони', '▾ All templates'));
 
+  const actions = h('div', { class: 'row' }, toggle, selectAll);
+
   return [
-    h('div', { class: 'pinned' },
+    addPin(h('div', { class: 'pinned' },
       h('input', {
         type: 'text', value: state.text, maxLength: 20, placeholder: t('Твій текст', 'Your text'),
         oninput: (e) => { state.text = e.target.value; redraw(); },
       }),
       grid,
-      h('div', { class: 'row' }, toggle, selectAll)),
+      actions), 'templates', actions),
     h('div', { class: 'folds' }, styleSections(state, redraw)),
     h('div', { class: 'dock' }, create),
   ];

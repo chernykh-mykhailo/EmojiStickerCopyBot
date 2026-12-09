@@ -4,6 +4,7 @@ import { h } from '../../core/dom.js';
 import { FONTS, loadFont } from '../../core/fonts.js';
 import { createCanvas } from '../../core/media.js';
 import { t } from '../../core/telegram.js';
+import { addPin } from '../../core/pin.js';
 import { guard } from '../../core/ui.js';
 import { MOTION_OPTIONS } from '../../render/motion.js';
 import { renderScene } from '../../render/render.js';
@@ -50,7 +51,7 @@ export function lettersView() {
   redraw();
   return [
     h('h1', {}, t('Літери', 'Letters')),
-    grid,
+    addPin(h('div', { class: 'pin-grid' }, grid), 'letters'),
     card(t('Абетка', 'Alphabet'), options('alphabet', [['uk', 'Українська'], ['en', 'English']])),
     card(t('Шрифт', 'Font'), chips(FONTS.map((f) => [f, f, `font-family:"${f}"`]), style.font, set('font'))),
     card(t('Колір літери', 'Letter color'),

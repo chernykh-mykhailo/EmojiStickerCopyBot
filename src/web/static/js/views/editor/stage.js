@@ -1,3 +1,4 @@
+import { addPin } from '../../core/pin.js';
 // Live preview where layers are dragged with a finger
 import { animate } from '../../core/animate.js';
 import { h } from '../../core/dom.js';
@@ -43,5 +44,5 @@ export function createStage(onSelect) {
   canvas.addEventListener('pointercancel', stop);
 
   animate(canvas, (time) => renderScene(ctx, editor.scene, time, CANVAS_SIZE));
-  return h('div', { class: 'card stage' }, canvas);
+  return addPin(h('div', { class: 'card stage' }, canvas), 'editor');
 }

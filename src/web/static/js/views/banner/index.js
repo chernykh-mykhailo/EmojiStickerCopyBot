@@ -1,4 +1,5 @@
 import { animate } from '../../core/animate.js';
+import { addPin } from '../../core/pin.js';
 import { card, chips } from '../../core/controls.js';
 import { h } from '../../core/dom.js';
 import { keepOpen, t } from '../../core/telegram.js';
@@ -27,7 +28,7 @@ function createPreview() {
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
     drawBanner(ctx, time);
   });
-  return { element: h('div', { class: 'card stage' }, canvas), resize };
+  return { element: addPin(h('div', { class: 'card stage' }, canvas), 'banner'), resize };
 }
 
 export function bannerView(reload) {
