@@ -1,5 +1,6 @@
 // Background removal for pictures and animations by key color (e.g. a white backdrop)
 import { api } from './api.js';
+import { t } from './telegram.js';
 import { createCanvas, loadImage, toBlob } from './media.js';
 
 const hexToRgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
@@ -110,7 +111,11 @@ export async function cutOut(source, model = 'isnet', onProgress = () => {}) {
   const started = Date.now();
   while (Date.now() - started < POLL_LIMIT_MS) {
     await wait(POLL_MS);
-    const response = await api(`/cutout/${job}`, { raw: true });
+    // the server forgets running cut-outs when it restarts: say so instead of a bare "not found"
+    const response = await api(`/cutout/${job}`, { raw: true }).catch((error) => {
+      if (/not found/i.test(error.message)) throw new Error(t('Сервер перезапустився під час вирізання. Спробуй ще раз', 'The server restarted during the cut-out. Try again'));
+      throw error;
+    });
     if (response.status === 202) {
       const state = await response.json();
       onProgress(state.done, state.total);

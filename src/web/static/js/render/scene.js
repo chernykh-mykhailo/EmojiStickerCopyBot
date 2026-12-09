@@ -8,9 +8,14 @@ export const createScene = (layers = []) => ({
   intensity: 50,
   outline: false,
   outlineColor: '#ffffff',
+  outlineWidth: 14,
   shadow: false,
+  shadowBlur: 18,
+  shadowOffset: 14,
+  shadowOpacity: 60,
   glow: false,
   glowColor: '#c6f24e',
+  glowSize: 36,
 });
 
 const placed = (props) => ({ x: CANVAS_SIZE / 2, y: CANVAS_SIZE / 2, size: 100, angle: 0, ...props });
