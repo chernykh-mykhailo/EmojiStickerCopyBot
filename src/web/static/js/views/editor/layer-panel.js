@@ -3,6 +3,7 @@ import { card, chips, colorInput, paletteRow, slider } from '../../core/controls
 import { h } from '../../core/dom.js';
 import { FONTS, loadFont } from '../../core/fonts.js';
 import { t } from '../../core/telegram.js';
+import { cornerColor, keyOut } from '../../core/chroma.js';
 import { openShapePicker } from '../shape-picker.js';
 import { editor, raiseLayer, removeLayer } from './state.js';
 
@@ -25,6 +26,42 @@ const fontChips = (layer) => chips(
   },
 );
 
+/** Re-runs the background removal with the layer's current settings */
+let keyTimer;
+function applyKey(layer) {
+  clearTimeout(keyTimer);
+  keyTimer = setTimeout(async () => {
+    layer.base ||= layer.source;
+    layer.source = layer.keyOn ? await keyOut(layer.base, layer.keyColor, layer.keyTolerance) : layer.base;
+  }, 120);
+}
+
+const keyControls = (layer, onChange) => {
+  const toggle = h('button', {
+    class: layer.keyOn ? 'on' : '',
+    onclick: () => {
+      layer.base ||= layer.source;
+      layer.keyOn = !layer.keyOn;
+      if (layer.keyOn) {
+        layer.keyColor ||= cornerColor(layer.base);
+        layer.keyTolerance ||= 60;
+      }
+      applyKey(layer);
+      onChange();
+    },
+  }, t('🧽 Прибрати фон', '🧽 Remove background'));
+  if (!layer.keyOn) return [toggle];
+  return [
+    toggle,
+    h('div', { class: 'row' },
+      colorInput(layer.keyColor, (v) => { layer.keyColor = v; applyKey(layer); }),
+      h('button', { onclick: () => { layer.keyColor = cornerColor(layer.base); applyKey(layer); onChange(); } },
+        t('Авто (з кута)', 'Auto (corner)')),
+      h('span', { class: 'muted' }, t('колір фону', 'backdrop color'))),
+    slider(t('Чутливість', 'Tolerance'), 5, 200, layer.keyTolerance, (v) => { layer.keyTolerance = v; applyKey(layer); }),
+  ];
+};
+
 const EXTRA = {
   text: (layer) => [
     textInput(layer),
@@ -42,6 +79,7 @@ const EXTRA = {
     paletteRow((fill, line) => Object.assign(layer, { fill, line })),
   ],
   image: (layer, onChange) => [
+    ...keyControls(layer, onChange),
     h('div', { class: 'row' },
       h('button', {
         onclick: () => openShapePicker((id) => { layer.crop = id; onChange(); }),
