@@ -3,8 +3,9 @@ import { card, chips, colorInput, paletteRow, slider } from '../../core/controls
 import { h } from '../../core/dom.js';
 import { FONTS, loadFont } from '../../core/fonts.js';
 import { t } from '../../core/telegram.js';
-import { cornerColor, keyOut } from '../../core/chroma.js';
+import { cornerColor, cutOut, keyOut } from '../../core/chroma.js';
 import { openShapePicker } from '../shape-picker.js';
+import { guard, toast } from '../../core/ui.js';
 import { editor, raiseLayer, removeLayer } from './state.js';
 
 const textInput = (layer) => h('input', {
@@ -32,15 +33,33 @@ function applyKey(layer) {
   clearTimeout(keyTimer);
   keyTimer = setTimeout(async () => {
     layer.base ||= layer.source;
-    layer.source = layer.keyOn ? await keyOut(layer.base, layer.keyColor, layer.keyTolerance) : layer.base;
+    if (!layer.keyOn) layer.source = layer.base;
+    else if (layer.keyColor) layer.source = await keyOut(layer.base, layer.keyColor, layer.keyTolerance);
   }, 120);
 }
 
 const keyControls = (layer, onChange) => {
+  const smart = h('button', {
+    class: layer.smartOn ? 'on' : '',
+    onclick: () => guard(async () => {
+      layer.base ||= layer.source;
+      if (layer.smartOn) {
+        layer.smartOn = false;
+        layer.source = layer.base;
+      } else {
+        toast(t('Вирізаю фон, це може зайняти хвилину…', 'Cutting the background, this may take a minute…'));
+        layer.keyOn = false;
+        layer.source = await cutOut(layer.base);
+        layer.smartOn = true;
+      }
+      onChange();
+    }),
+  }, t('✨ Розумне вирізання', '✨ Smart cut-out'));
   const toggle = h('button', {
     class: layer.keyOn ? 'on' : '',
     onclick: () => {
       layer.base ||= layer.source;
+      layer.smartOn = false;
       layer.keyOn = !layer.keyOn;
       if (layer.keyOn) {
         layer.keyColor ||= cornerColor(layer.base);
@@ -50,9 +69,9 @@ const keyControls = (layer, onChange) => {
       onChange();
     },
   }, t('🧽 Прибрати фон', '🧽 Remove background'));
-  if (!layer.keyOn) return [toggle];
+  if (!layer.keyOn) return [h('div', { class: 'row' }, smart, toggle)];
   return [
-    toggle,
+    h('div', { class: 'row' }, smart, toggle),
     h('div', { class: 'row' },
       colorInput(layer.keyColor, (v) => { layer.keyColor = v; applyKey(layer); }),
       h('button', { onclick: () => { layer.keyColor = cornerColor(layer.base); applyKey(layer); onChange(); } },

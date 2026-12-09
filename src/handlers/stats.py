@@ -19,6 +19,7 @@ KIND_NAMES = {
     "regular:static": "стікери статичні",
     "regular:video": "стікери анімовані",
     "decode": "розбір GIF/відео",
+    "cutout": "вирізання фону (ШІ)",
 }
 # Work that includes talking to Telegram, so only its whole duration is known
 WHOLE_JOBS = {

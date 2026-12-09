@@ -50,3 +50,18 @@ async def decode(request: web.Request):
         content_type="image/png",
         headers={"X-Frames": str(count), "X-Fps": str(fps)},
     )
+
+
+@routes.post("/api/cutout")
+async def cutout(request: web.Request):
+    """Sprite sheet -> the same sheet with the background removed by rembg"""
+    fields, files = await read_form(request)
+    frames = int_field(fields, "frames", 1, media.MAX_CUTOUT_FRAMES)
+    if len(files) != 1 or len(files[0]) > MAX_SOURCE_BYTES:
+        raise ApiError("Send one picture up to 20 MB")
+    slot = timed_slot(
+        request.app[HEAVY], request.app[STATS], "cutout", request["user_id"]
+    )
+    async with slot:
+        png = await asyncio.to_thread(media.cutout_sheet, files[0], frames)
+    return web.Response(body=png, content_type="image/png")

@@ -1,0 +1,34 @@
+"""Neural background removal for a sprite sheet (the bot's rembg pipeline)"""
+
+import io
+
+from PIL import Image
+
+from utils.image import ImageProcessor
+from web.media.errors import MediaError
+
+MAX_CUTOUT_FRAMES = 40
+
+
+def cutout_sheet(data: bytes, frames: int) -> bytes:
+    """Cuts the background out of every frame of a PNG sprite sheet"""
+    if not 1 <= frames <= MAX_CUTOUT_FRAMES:
+        raise MediaError(f"Too many frames: at most {MAX_CUTOUT_FRAMES}")
+    try:
+        sheet = Image.open(io.BytesIO(data)).convert("RGBA")
+    except OSError as e:
+        raise MediaError("Cannot read the picture") from e
+
+    width, height = sheet.width, sheet.height // frames
+    if not width or not height:
+        raise MediaError("Cannot read the picture")
+    result = Image.new("RGBA", sheet.size, (0, 0, 0, 0))
+    for index in range(frames):
+        frame = sheet.crop((0, height * index, width, height * (index + 1)))
+        cut = ImageProcessor.remove_background(frame)
+        if cut.size != (width, height):
+            cut = cut.resize((width, height), Image.LANCZOS)
+        result.paste(cut, (0, height * index))
+    out = io.BytesIO()
+    result.save(out, format="PNG")
+    return out.getvalue()

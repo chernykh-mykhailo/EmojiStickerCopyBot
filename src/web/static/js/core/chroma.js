@@ -1,5 +1,6 @@
 // Background removal for pictures and animations by key color (e.g. a white backdrop)
-import { createCanvas } from './media.js';
+import { api } from './api.js';
+import { createCanvas, loadImage, toBlob } from './media.js';
 
 const hexToRgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 const toHex = (r, g, b) => `#${[r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('')}`;
@@ -39,4 +40,15 @@ export async function keyOut(source, color, tolerance) {
     if (i % 8 === 7) await new Promise((resolve) => setTimeout(resolve));
   }
   return { ...source, img: out };
+}
+
+/** The server's neural cut-out (the same one the bot uses); slow, so the caller shows a notice */
+export async function cutOut(source) {
+  const sheet = createCanvas(source.w, source.h * source.frames);
+  sheet.getContext('2d').drawImage(source.img, 0, 0);
+  const form = new FormData();
+  form.append('frames', String(source.frames));
+  form.append('file', await toBlob(sheet), 'sheet.png');
+  const response = await api('/cutout', { method: 'POST', form, raw: true });
+  return { ...source, img: await loadImage(await response.blob()) };
 }
