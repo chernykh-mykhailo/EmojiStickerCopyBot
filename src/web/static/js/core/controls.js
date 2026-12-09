@@ -23,9 +23,18 @@ export function chips(options, current, onPick) {
   return box;
 }
 
-export const slider = (label, min, max, value, onInput) =>
-  h('label', { class: 'slider' }, label,
-    h('input', { type: 'range', min, max, value, oninput: (e) => onInput(+e.target.value) }));
+export function slider(label, min, max, value, onInput) {
+  const paint = (input) => input.style.setProperty('--fill', `${((input.value - min) / (max - min)) * 100}%`);
+  const input = h('input', {
+    type: 'range', min, max, value,
+    oninput: () => {
+      paint(input);
+      onInput(+input.value);
+    },
+  });
+  paint(input);
+  return h('label', { class: 'slider' }, label, input);
+}
 
 export const colorInput = (value, onInput) =>
   h('input', { type: 'color', value, oninput: (e) => onInput(e.target.value) });

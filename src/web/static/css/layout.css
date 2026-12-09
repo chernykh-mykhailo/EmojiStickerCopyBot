@@ -99,7 +99,28 @@ button.pack {
 #sheet > div > * { margin-bottom: 10px; }
 
 #sheet.panel { background: none; pointer-events: none; }
-#sheet.panel > div { pointer-events: auto; max-height: 52vh; box-shadow: 0 -8px 30px rgba(0, 0, 0, .5); }
+#sheet.panel > div {
+  pointer-events: auto;
+  box-shadow: 0 -8px 30px rgba(0, 0, 0, .5);
+  transition: max-height .2s ease;
+}
+#sheet.panel > div.dragging { transition: none; }
+#sheet.panel > div.collapsed { overflow: hidden; }
+
+/* The handle that resizes a panel */
+.grip {
+  position: sticky;
+  top: -16px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  margin: -16px -16px 4px;
+  padding: 10px 0 12px;
+  background: var(--card);
+  touch-action: none;
+  cursor: grab;
+}
+.grip::before { content: ""; width: 48px; height: 5px; border-radius: 3px; background: var(--line); }
 
 /* Main action stays reachable above the tab bar */
 .dock {
