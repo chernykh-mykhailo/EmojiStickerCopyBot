@@ -731,7 +731,7 @@ async def generate_and_create(event: types.Message | types.CallbackQuery, state:
             alphabet = ALPHABETS.get(lang.lower(), ALPHABETS["uk"])
             me = await bot.get_me()
             full_db_name = f"{name_short}_by_{me.username}"
-            full_db_title = build_pack_title(title, credit=f" by @{me.username}")
+            full_db_title = build_pack_title(title)
 
             await sticker_repo.create(
                 name=full_db_name,
