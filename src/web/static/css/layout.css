@@ -170,7 +170,7 @@ button.pack {
   top: 0;
   z-index: 3;
   display: block;
-  margin: -6px 0 -26px auto;
+  margin: -8px -4px 0 auto;
   width: 36px;
   height: 36px;
   min-height: 0;
