@@ -178,3 +178,19 @@ button.pack {
   border-radius: 50%;
   background: var(--soft);
 }
+
+/* The pack title that opens the list of packs */
+button.picker {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-width: 0;
+  padding: 12px 16px;
+  font: 800 16px Montserrat, sans-serif;
+  background: var(--bg);
+  border: 1.5px solid #4a3f8f;
+  border-radius: 14px;
+}
+button.picker span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+button.picker b { margin-left: 12px; font-size: 20px; color: var(--accent); }
+.pack.on { border-color: var(--accent); }
