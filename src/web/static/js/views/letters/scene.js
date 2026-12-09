@@ -17,6 +17,13 @@ export const style = {
   color2: '#ffd45c',
   outline: 0,
   outlineColor: '#111111',
+  outlineColor2: '#ff5fa8',
+  outlineGradient: false,
+  pixel: 0, // cells across the sticker; 0 keeps smooth edges
+  shadow: false,
+  glow: false,
+  glowColor: '#c6f24e',
+  motion: 'none',
   tile: 'circle', // none | circle | square
   tileColor: '#e63232',
 };
@@ -30,9 +37,10 @@ export function letterScene(char) {
   layers.push(textLayer(char, {
     font: style.font,
     color: style.gradient ? [style.color, style.color2] : style.color,
-    stroke: style.outlineColor,
+    stroke: style.outlineGradient ? [style.outlineColor, style.outlineColor2] : style.outlineColor,
     strokeWidth: style.outline * OUTLINE_UNIT,
     size: LETTER_SIZE,
   }));
-  return createScene(layers);
+  const { pixel, shadow, glow, glowColor, motion } = style;
+  return { ...createScene(layers), pixel, shadow, glow, glowColor, motion };
 }

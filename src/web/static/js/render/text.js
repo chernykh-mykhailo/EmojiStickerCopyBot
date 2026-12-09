@@ -5,8 +5,10 @@ export function measureText(ctx, text, font, size) {
   return ctx.measureText(text).width;
 }
 
-// color may be a [top, bottom] pair
-function verticalGradient(ctx, [top, bottom], y, size) {
+// a color may be a [top, bottom] pair
+function paintFor(ctx, color, y, size) {
+  if (!Array.isArray(color)) return color;
+  const [top, bottom] = color;
   const gradient = ctx.createLinearGradient(0, y - size * 0.4, 0, y + size * 0.4);
   gradient.addColorStop(0, top);
   gradient.addColorStop(1, bottom);
@@ -20,10 +22,10 @@ export function drawText(ctx, text, { font, size, color, stroke, strokeWidth }, 
   if (strokeWidth > 0) {
     ctx.lineJoin = 'round';
     ctx.lineWidth = strokeWidth * 2;
-    ctx.strokeStyle = stroke;
+    ctx.strokeStyle = paintFor(ctx, stroke, y, size);
     ctx.strokeText(text, x, y);
   }
-  ctx.fillStyle = Array.isArray(color) ? verticalGradient(ctx, color, y, size) : color;
+  ctx.fillStyle = paintFor(ctx, color, y, size);
   ctx.fillText(text, x, y);
 }
 

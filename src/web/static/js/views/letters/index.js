@@ -5,6 +5,7 @@ import { FONTS, loadFont } from '../../core/fonts.js';
 import { createCanvas } from '../../core/media.js';
 import { t } from '../../core/telegram.js';
 import { guard } from '../../core/ui.js';
+import { MOTION_OPTIONS } from '../../render/motion.js';
 import { renderScene } from '../../render/render.js';
 import { openPublishSheet } from '../publish.js';
 import { ALPHABETS, letterScene, style, TILE_COLORS } from './scene.js';
@@ -28,6 +29,17 @@ export function lettersView() {
   };
   const options = (key, list) => chips(list, style[key], set(key));
 
+  const toggle = (label, key) => {
+    const button = h('button', {
+      class: style[key] ? 'on' : '',
+      onclick: () => {
+        style[key] = !style[key];
+        button.classList.toggle('on', style[key]);
+        redraw();
+      },
+    }, label);
+    return button;
+  };
   const swatches = h('div', { class: 'chips' }, TILE_COLORS.map((color) => {
     const button = h('button', { class: 'swatch', onclick: () => set('tileColor')(color) });
     button.style.background = color;
@@ -47,11 +59,17 @@ export function lettersView() {
         h('span', { class: 'muted' }, t('другий — для градієнта', 'second one is for the gradient')))),
     card(t('Обведення', 'Outline'),
       options('outline', [[0, t('Без', 'None')], [3, t('Тонке', 'Thin')], [6, t('Середнє', 'Medium')], [10, t('Товсте', 'Thick')]]),
-      h('div', { class: 'row' }, color('outlineColor'))),
+      options('outlineGradient', [[false, t('Один колір', 'Solid')], [true, t('Градієнт', 'Gradient')]]),
+      h('div', { class: 'row' }, color('outlineColor'), color('outlineColor2'))),
+    card(t('Піксельний стиль', 'Pixel style'),
+      options('pixel', [[0, t('Вимк.', 'Off')], [24, t('Крупні', 'Large')], [40, t('Середні', 'Medium')], [64, t('Дрібні', 'Small')]])),
     card(t('Фон', 'Background'),
       options('tile', [['none', t('Без фону', 'None')], ['circle', t('Коло', 'Circle')], ['square', t('Квадрат', 'Square')]]),
       swatches,
       h('div', { class: 'row' }, color('tileColor'))),
+    card(t('Ефекти', 'Effects'),
+      h('div', { class: 'row' }, toggle(t('Тінь', 'Shadow'), 'shadow'), toggle(t('Сяйво', 'Glow'), 'glow'), color('glowColor')),
+      options('motion', MOTION_OPTIONS)),
     h('div', { class: 'dock' },
       h('button', {
         class: 'primary wide',
