@@ -14,18 +14,60 @@ export function cornerColor(source) {
   return toHex(r, g, b);
 }
 
-// Fully transparent inside `tolerance`, fading out over the next 40%
-function clear(data, [kr, kg, kb], tolerance) {
+// Distance to the key color per pixel
+function distances(data, [kr, kg, kb]) {
+  const dist = new Float32Array(data.length / 4);
+  for (let i = 0; i < dist.length; i += 1) {
+    const p = i * 4;
+    dist[i] = Math.hypot(data[p] - kr, data[p + 1] - kg, data[p + 2] - kb);
+  }
+  return dist;
+}
+
+/** Pixels that are backdrop: connected to the border (or anywhere, with `everywhere`) and close to the key color */
+function backdropMask(dist, w, h, soft, everywhere) {
+  const mask = new Uint8Array(dist.length);
+  if (everywhere) {
+    for (let i = 0; i < dist.length; i += 1) mask[i] = dist[i] < soft ? 1 : 0;
+    return mask;
+  }
+  const stack = new Int32Array(dist.length);
+  let top = 0;
+  const push = (i) => {
+    if (!mask[i] && dist[i] < soft) { mask[i] = 1; stack[top++] = i; }
+  };
+  for (let x = 0; x < w; x += 1) { push(x); push((h - 1) * w + x); }
+  for (let y = 0; y < h; y += 1) { push(y * w); push(y * w + w - 1); }
+  while (top) {
+    const i = stack[--top];
+    const x = i % w;
+    if (x > 0) push(i - 1);
+    if (x < w - 1) push(i + 1);
+    if (i >= w) push(i - w);
+    if (i < dist.length - w) push(i + w);
+  }
+  return mask;
+}
+
+// Clear inside `tolerance`, fading over the next 40%; faded edge pixels lose the backdrop color they picked up
+function clear(data, key, w, h, tolerance, everywhere) {
   const soft = tolerance * 1.4;
-  for (let i = 0; i < data.length; i += 4) {
-    const dist = Math.hypot(data[i] - kr, data[i + 1] - kg, data[i + 2] - kb);
-    if (dist <= tolerance) data[i + 3] = 0;
-    else if (dist < soft) data[i + 3] = Math.round((data[i + 3] * (dist - tolerance)) / (soft - tolerance));
+  const dist = distances(data, key);
+  const mask = backdropMask(dist, w, h, soft, everywhere);
+  for (let i = 0; i < dist.length; i += 1) {
+    if (!mask[i]) continue;
+    const p = i * 4;
+    if (dist[i] <= tolerance) { data[p + 3] = 0; continue; }
+    const keep = (dist[i] - tolerance) / (soft - tolerance);
+    for (let c = 0; c < 3; c += 1) {
+      data[p + c] = Math.max(0, Math.min(255, (data[p + c] - key[c] * (1 - keep)) / keep));
+    }
+    data[p + 3] = Math.round(data[p + 3] * keep);
   }
 }
 
 /** A copy of the source with the key color made transparent, frame by frame */
-export async function keyOut(source, color, tolerance) {
+export async function keyOut(source, color, tolerance, everywhere = false) {
   const rgb = hexToRgb(color);
   const out = createCanvas(source.w, source.h * source.frames);
   const octx = out.getContext('2d');
@@ -35,7 +77,7 @@ export async function keyOut(source, color, tolerance) {
     fctx.clearRect(0, 0, source.w, source.h);
     fctx.drawImage(source.img, 0, i * source.h, source.w, source.h, 0, 0, source.w, source.h);
     const pixels = fctx.getImageData(0, 0, source.w, source.h);
-    clear(pixels.data, rgb, tolerance);
+    clear(pixels.data, rgb, source.w, source.h, tolerance, everywhere);
     octx.putImageData(pixels, 0, i * source.h);
     if (i % 8 === 7) await new Promise((resolve) => setTimeout(resolve));
   }

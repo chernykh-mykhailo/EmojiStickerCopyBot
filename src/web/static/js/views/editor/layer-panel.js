@@ -34,7 +34,7 @@ function applyKey(layer) {
   keyTimer = setTimeout(async () => {
     layer.base ||= layer.source;
     if (!layer.keyOn) layer.source = layer.base;
-    else if (layer.keyColor) layer.source = await keyOut(layer.base, layer.keyColor, layer.keyTolerance);
+    else if (layer.keyColor) layer.source = await keyOut(layer.base, layer.keyColor, layer.keyTolerance, layer.keyInner);
   }, 120);
 }
 
@@ -80,6 +80,10 @@ const keyControls = (layer, onChange) => {
       h('button', { onclick: () => { layer.keyColor = cornerColor(layer.base); applyKey(layer); onChange(); } },
         t('Авто (з кута)', 'Auto (corner)')),
       h('span', { class: 'muted' }, t('колір фону', 'backdrop color'))),
+    h('button', {
+      class: layer.keyInner ? 'on' : '',
+      onclick: () => { layer.keyInner = !layer.keyInner; applyKey(layer); onChange(); },
+    }, t('Також усередині (між руками, у дірках)', 'Also inside (gaps, holes)')),
     slider(t('Чутливість', 'Tolerance'), 5, 200, layer.keyTolerance, (v) => { layer.keyTolerance = v; applyKey(layer); }),
   ];
 };
