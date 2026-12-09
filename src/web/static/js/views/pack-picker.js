@@ -21,10 +21,22 @@ export async function openPackPicker(add) {
     packs.map((p) => h('option', { value: p.name }, p.title)));
 
   async function show() {
-    const pack = await api(`/packs/${select.value}`);
+    grid.replaceChildren(h('span', { class: 'muted' }, t('Завантажую…', 'Loading…')));
+    let pack;
+    try {
+      pack = await api(`/packs/${select.value}`);
+    } catch {
+      // e.g. the pack was deleted in Telegram: say so instead of leaving a stale grid
+      grid.replaceChildren(h('span', { class: 'muted' }, t('Цей пак недоступний у Telegram', 'This pack is not available in Telegram')));
+      return;
+    }
     grid.replaceChildren(...pack.stickers.map((sticker) => h('button', {
       class: 'tile',
-      onclick: () => guard(async () => add(await stickerSource(sticker))),
+      onclick: () => guard(async () => {
+        toast(t('Завантажую…', 'Loading…'));
+        const source = await stickerSource(sticker);
+        add(source);
+      }),
     }, stickerPreview(sticker))));
   }
 

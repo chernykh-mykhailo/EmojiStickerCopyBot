@@ -10,7 +10,8 @@ from services.stats_service import StatsService
 from utils.heavy import slots
 from web.assets import AssetStore
 from web.background.runner import BackgroundJobs
-from web.context import ASSETS, BOT, ENCODER, HEAVY, JOBS, PACKS, REPO, STATS, TOKEN
+from web.context import ASSETS, BOT, CUTOUTS, ENCODER, HEAVY, JOBS, PACKS, REPO, STATS, TOKEN
+from web.cutouts import CutoutStore
 from web.encoding import StickerEncoder
 from web.middleware import api_middleware
 from web.routes import setup_routes
@@ -39,6 +40,7 @@ def create_app(
     app[HEAVY] = slots
     app[STATS] = stats
     app[ENCODER] = StickerEncoder(app[HEAVY], stats)
+    app[CUTOUTS] = CutoutStore(app[HEAVY], stats)
     setup_routes(app)
     return app
 

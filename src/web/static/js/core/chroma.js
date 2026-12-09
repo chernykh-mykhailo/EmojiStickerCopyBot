@@ -87,8 +87,16 @@ export async function keyOut(source, color, tolerance, everywhere = false) {
 // Must match MAX_CUTOUT_FRAMES on the server
 export const CUTOUT_FRAMES = 40;
 
-/** The server's neural cut-out (the same one the bot uses). Longer animations are trimmed to the first frames. */
-export async function cutOut(source, model = 'isnet') {
+const POLL_MS = 1000;
+const POLL_LIMIT_MS = 10 * 60 * 1000;
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
+ * The server's neural cut-out (the same one the bot uses). It runs in the background and is
+ * polled, because a request this long gets cut off by proxies and the mobile webview.
+ * Longer animations are trimmed to the first frames; onProgress(done, total) reports the work.
+ */
+export async function cutOut(source, model = 'isnet', onProgress = () => {}) {
   const frames = Math.min(source.frames, CUTOUT_FRAMES);
   const sheet = createCanvas(source.w, source.h * frames);
   sheet.getContext('2d').drawImage(source.img, 0, 0);
@@ -96,6 +104,19 @@ export async function cutOut(source, model = 'isnet') {
   form.append('frames', String(frames));
   form.append('model', model);
   form.append('file', await toBlob(sheet), 'sheet.png');
-  const response = await api('/cutout', { method: 'POST', form, raw: true });
-  return { ...source, frames, img: await loadImage(await response.blob()) };
+  const { job } = await (await api('/cutout', { method: 'POST', form, raw: true })).json();
+
+  onProgress(0, frames);
+  const started = Date.now();
+  while (Date.now() - started < POLL_LIMIT_MS) {
+    await wait(POLL_MS);
+    const response = await api(`/cutout/${job}`, { raw: true });
+    if (response.status === 202) {
+      const state = await response.json();
+      onProgress(state.done, state.total);
+    } else {
+      return { ...source, frames, img: await loadImage(await response.blob()) };
+    }
+  }
+  throw new Error('Cut-out takes too long');
 }

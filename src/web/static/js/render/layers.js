@@ -97,6 +97,7 @@ const KINDS = {
 };
 
 export function drawLayer(ctx, layer, time) {
+  if (layer.kind === 'image' && !layer.source) return; // a picture that failed to load
   ctx.save();
   ctx.translate(layer.x, layer.y);
   ctx.rotate((layer.angle * Math.PI) / 180);
@@ -107,6 +108,7 @@ export function drawLayer(ctx, layer, time) {
 
 /** Is the point inside the layer? Takes rotation into account. */
 export function hitLayer(ctx, layer, x, y) {
+  if (layer.kind === 'image' && !layer.source) return false;
   const angle = (-layer.angle * Math.PI) / 180;
   const dx = x - layer.x;
   const dy = y - layer.y;

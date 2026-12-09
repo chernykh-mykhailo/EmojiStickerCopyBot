@@ -10,6 +10,7 @@ from services.pack_service import PackService
 from services.stats_service import StatsService
 from web.assets import AssetStore
 from web.background.runner import BackgroundJobs
+from web.cutouts import CutoutStore
 from web.encoding import StickerEncoder
 
 BOT = web.AppKey("bot", Bot)
@@ -19,6 +20,7 @@ REPO = web.AppKey("repo", StickerRepository)
 ASSETS = web.AppKey("assets", AssetStore)
 JOBS = web.AppKey("jobs", BackgroundJobs)
 STATS = web.AppKey("stats", StatsService)
+CUTOUTS = web.AppKey("cutouts", CutoutStore)
 ENCODER = web.AppKey("encoder", StickerEncoder)
 # Limits how many encodings run at once
 HEAVY = web.AppKey("heavy", asyncio.Semaphore)

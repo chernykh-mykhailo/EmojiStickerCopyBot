@@ -11,7 +11,9 @@ MAX_CUTOUT_FRAMES = 40
 CUTOUT_MODELS = ("isnet", "u2net", "silueta")
 
 
-def cutout_sheet(data: bytes, frames: int, model: str = "isnet") -> bytes:
+def cutout_sheet(
+    data: bytes, frames: int, model: str = "isnet", on_frame=lambda done: None
+) -> bytes:
     """Cuts the background out of every frame of a PNG sprite sheet"""
     if model not in CUTOUT_MODELS:
         raise MediaError("Unknown model")
@@ -32,6 +34,7 @@ def cutout_sheet(data: bytes, frames: int, model: str = "isnet") -> bytes:
         if cut.size != (width, height):
             cut = cut.resize((width, height), Image.LANCZOS)
         result.paste(cut, (0, height * index))
+        on_frame(index + 1)
     out = io.BytesIO()
     result.save(out, format="PNG")
     return out.getvalue()

@@ -4,7 +4,7 @@ import { CUTOUT_FRAMES, cornerColor, cutOut, keyOut } from '../../core/chroma.js
 import { chips, colorInput, slider } from '../../core/controls.js';
 import { h } from '../../core/dom.js';
 import { t } from '../../core/telegram.js';
-import { guard, toast } from '../../core/ui.js';
+import { guard } from '../../core/ui.js';
 
 const CUT_MODELS = [
   ['isnet', t('🐱 ISNet · тварини, предмети', '🐱 ISNet · animals, objects')],
@@ -13,15 +13,14 @@ const CUT_MODELS = [
 ];
 
 /** Rebuilds layer.source from the original with the current settings */
-async function rebuild(layer) {
+async function rebuild(layer, onProgress = () => {}) {
   layer.base ||= layer.source;
   let picture = layer.base;
   if (layer.smartOn) {
     // finished cut-outs stay on the layer, so toggling back and forth is instant
     layer.cuts ||= {};
     if (!layer.cuts[layer.smartModel]) {
-      toast(t('Вирізаю фон, це може зайняти хвилину…', 'Cutting the background, this may take a minute…'));
-      layer.cuts[layer.smartModel] = await cutOut(layer.base, layer.smartModel);
+      layer.cuts[layer.smartModel] = await cutOut(layer.base, layer.smartModel, onProgress);
       if (layer.base.frames > CUTOUT_FRAMES) {
         toast(t(`Анімацію обрізано до перших ${CUTOUT_FRAMES} кадрів`, `Animation trimmed to the first ${CUTOUT_FRAMES} frames`));
       }
@@ -33,6 +32,7 @@ async function rebuild(layer) {
     : picture;
 }
 
+const working = new WeakSet();
 let timer;
 const rebuildSoon = (layer) => {
   clearTimeout(timer);
@@ -42,10 +42,22 @@ const rebuildSoon = (layer) => {
 export function keyControls(layer, onChange) {
   layer.base ||= layer.source;
   layer.smartModel ||= 'isnet';
-  const run = () => guard(async () => {
-    await rebuild(layer);
-    onChange();
-  });
+  const status = h('div', { class: 'cut-status', hidden: true });
+  const buttons = [];
+  const run = () => {
+    if (working.has(layer)) return undefined; // one cut-out at a time per layer
+    working.add(layer);
+    buttons.forEach((b) => (b.disabled = true));
+    status.hidden = false;
+    status.textContent = t('⏳ Вирізаю фон…', '⏳ Cutting the background…');
+    const progress = (done, total) => {
+      status.textContent = t(`⏳ Вирізаю фон: ${done} із ${total} кадрів`, `⏳ Cutting the background: ${done} of ${total} frames`);
+    };
+    return guard(() => rebuild(layer, progress)).finally(() => {
+      working.delete(layer);
+      onChange();
+    });
+  };
 
   const smart = h('button', {
     class: layer.smartOn ? 'on' : '',
@@ -69,7 +81,8 @@ export function keyControls(layer, onChange) {
     run();
   });
 
-  const head = [h('div', { class: 'row' }, smart, key), models];
+  buttons.push(smart, key, ...models.querySelectorAll('button'));
+  const head = [h('div', { class: 'row' }, smart, key), models, status];
   if (!layer.keyOn) return head;
   return [
     ...head,

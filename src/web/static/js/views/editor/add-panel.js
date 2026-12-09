@@ -4,7 +4,7 @@ import { h } from '../../core/dom.js';
 import { loadFont } from '../../core/fonts.js';
 import { loadSource } from '../../core/media.js';
 import { t } from '../../core/telegram.js';
-import { guard, toast } from '../../core/ui.js';
+import { closeSheet, guard, toast } from '../../core/ui.js';
 import { imageLayer, shapeLayer, textLayer } from '../../render/scene.js';
 import { openPackPicker } from '../pack-picker.js';
 import { openShapePicker } from '../shape-picker.js';
@@ -22,7 +22,10 @@ export function addPanel(onChange) {
         toast(t('Завантажую…', 'Loading…'));
         add(imageLayer(await loadSource(file)));
       }),
-      h('button', { onclick: () => guard(() => openPackPicker((source) => add(imageLayer(source)))) },
+      h('button', { onclick: () => guard(() => openPackPicker((source) => {
+        closeSheet();
+        add(imageLayer(source));
+      })) },
         t('📦 З паку', '📦 From pack')),
       h('button', {
         onclick: async () => {

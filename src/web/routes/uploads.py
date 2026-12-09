@@ -5,7 +5,7 @@ import asyncio
 from aiohttp import web
 
 from web import media
-from web.context import ASSETS, ENCODER, HEAVY, STATS
+from web.context import ASSETS, CUTOUTS, ENCODER, HEAVY, STATS
 from web.errors import ApiError
 from web.params import int_field, read_form, sticker_type_field
 from web.timing import timed_slot
@@ -53,8 +53,8 @@ async def decode(request: web.Request):
 
 
 @routes.post("/api/cutout")
-async def cutout(request: web.Request):
-    """Sprite sheet -> the same sheet with the background removed by rembg"""
+async def start_cutout(request: web.Request):
+    """Starts cutting a sprite sheet in the background: it takes far longer than a proxy waits"""
     fields, files = await read_form(request)
     frames = int_field(fields, "frames", 1, media.MAX_CUTOUT_FRAMES)
     model = fields.get("model", "isnet")
@@ -62,9 +62,16 @@ async def cutout(request: web.Request):
         raise ApiError("Bad model")
     if len(files) != 1 or len(files[0]) > MAX_SOURCE_BYTES:
         raise ApiError("Send one picture up to 20 MB")
-    slot = timed_slot(
-        request.app[HEAVY], request.app[STATS], "cutout", request["user_id"]
-    )
-    async with slot:
-        png = await asyncio.to_thread(media.cutout_sheet, files[0], frames, model)
-    return web.Response(body=png, content_type="image/png")
+    job = request.app[CUTOUTS].start(request["user_id"], files[0], frames, model)
+    return web.json_response({"job": job}, status=202)
+
+
+@routes.get("/api/cutout/{job}")
+async def cutout_result(request: web.Request):
+    """202 with progress while working, the PNG when done"""
+    job = request.app[CUTOUTS].get(request["user_id"], request.match_info["job"])
+    if not job:
+        raise ApiError("Cut-out not found", 404)
+    if not job.task.done():
+        return web.json_response({"done": job.done, "total": job.total}, status=202)
+    return web.Response(body=job.task.result(), content_type="image/png")
