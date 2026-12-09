@@ -89,6 +89,7 @@ export async function keyOut(source, color, tolerance, everywhere = false) {
 export const CUTOUT_FRAMES = 40;
 
 const POLL_MS = 1000;
+const SLOW_POLL_MS = 2500; // a long job does not need a question every second
 const POLL_LIMIT_MS = 10 * 60 * 1000;
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -110,7 +111,7 @@ export async function cutOut(source, model = 'isnet', onProgress = () => {}) {
   onProgress(0, frames);
   const started = Date.now();
   while (Date.now() - started < POLL_LIMIT_MS) {
-    await wait(POLL_MS);
+    await wait(Date.now() - started > 20000 ? SLOW_POLL_MS : POLL_MS);
     // the server forgets running cut-outs when it restarts: say so instead of a bare "not found"
     const response = await api(`/cutout/${job}`, { raw: true }).catch((error) => {
       if (/not found/i.test(error.message)) throw new Error(t('Сервер перезапустився під час вирізання. Спробуй ще раз', 'The server restarted during the cut-out. Try again'));
