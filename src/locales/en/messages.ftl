@@ -1,5 +1,7 @@
 msg-start = Hi! I can help you clone or create sticker packs.
     Just send me a link to a sticker pack or a single sticker.
+    
+    🎨 /studio — templates, letters, editor and banners in one app.
 btn-create-regular = 🖼 Regular Pack
 btn-create-emoji = 😀 Emoji Pack
 btn-create-animated = ✨ Animated Pack
