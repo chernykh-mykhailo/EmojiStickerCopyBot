@@ -31,3 +31,9 @@ h2 {
 }
 
 .muted { color: var(--muted); }
+
+/* Scrollbars in the app palette instead of the system white ones */
+* { scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+*::-webkit-scrollbar { width: 8px; height: 8px; }
+*::-webkit-scrollbar-track { background: transparent; }
+*::-webkit-scrollbar-thumb { background: var(--line); border-radius: 4px; }

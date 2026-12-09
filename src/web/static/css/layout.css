@@ -158,7 +158,8 @@ button.pack {
   background: var(--bg);
   border-bottom: 1px solid var(--line);
 }
-.strip { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; }
+.strip { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+.strip::-webkit-scrollbar { display: none; }
 .strip button.tile { flex: none; width: 76px; padding: 4px; }
-.strip.open { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); max-height: 52vh; overflow-y: auto; }
+.strip.open { scrollbar-width: thin; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); max-height: 52vh; overflow-y: auto; }
 .strip.open button.tile { width: auto; padding: 6px; }
