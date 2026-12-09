@@ -3,11 +3,9 @@
 import asyncio
 import logging
 import time
-from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 
 from aiogram import Bot
-from aiogram.exceptions import TelegramRetryAfter
 
 from services.pack_service import PackService
 from services.stats_service import StatsService
@@ -19,7 +17,6 @@ logger = logging.getLogger(__name__)
 
 NEW_SET_SETTLE = 2  # Telegram needs a moment before a new set accepts more
 PAUSE_BETWEEN_ADDS = 0.4  # the same pace as pack copying in the chat
-FLOOD_RETRIES = 3
 
 
 @dataclass(frozen=True)
@@ -34,16 +31,6 @@ class PackJob:
     accepted: float = field(default_factory=time.monotonic)
 
 
-async def _patiently(call: Callable[[], Awaitable]):
-    """Waits out Telegram's flood limit instead of giving up"""
-    for _ in range(FLOOD_RETRIES):
-        try:
-            return await call()
-        except TelegramRetryAfter as e:
-            await asyncio.sleep(e.retry_after)
-    return await call()
-
-
 async def publish_pack(
     bot: Bot, packs: PackService, stats: StatsService, job: PackJob
 ):
@@ -54,16 +41,14 @@ async def publish_pack(
         # rest. A huge first request could time out and leave an unknown pack.
         if job.is_new:
             first = await input_sticker(*job.items[0])
-            await _patiently(
-                lambda: packs.create_new_set(
-                    job.user_id, job.name, job.title, [first], job.sticker_type
-                )
+            await packs.create_new_set(
+                job.user_id, job.name, job.title, [first], job.sticker_type
             )
             added = 1
             await asyncio.sleep(NEW_SET_SETTLE)
         for item in job.items[added:]:
             sticker = await input_sticker(*item)
-            await _patiently(lambda: packs.add_sticker(job.user_id, job.name, sticker))
+            await packs.add_sticker(job.user_id, job.name, sticker)
             added += 1
             await asyncio.sleep(PAUSE_BETWEEN_ADDS)
     except Exception as e:
