@@ -1,4 +1,4 @@
-// A bottom panel that starts as one row; pull its grip up to open it fully, down to fold it
+// A bottom panel that opens fully; pull its grip down to fold it to one row, up to open again
 const COLLAPSED = 112; // px: the grip and the first row
 const EXPANDED_SHARE = 0.8; // of the screen height
 const TAP_DISTANCE = 6;
@@ -6,7 +6,7 @@ const FLICK_DISTANCE = 30; // a short pull already decides the direction
 
 export function makeResizable(panel, grip) {
   const expandedHeight = () => Math.round(window.innerHeight * EXPANDED_SHARE);
-  let expanded = false;
+  let expanded = true;
   const setHeight = (px) => {
     panel.style.maxHeight = `${px}px`;
     panel.classList.toggle('collapsed', px <= COLLAPSED + 1);
@@ -16,7 +16,7 @@ export function makeResizable(panel, grip) {
     panel.classList.remove('dragging');
     setHeight(open ? expandedHeight() : COLLAPSED);
   };
-  settle(false);
+  settle(true); // opens fully; the grip folds it to one row
 
   grip.onpointerdown = (down) => {
     const startHeight = panel.getBoundingClientRect().height;
