@@ -3,13 +3,23 @@ import { createCanvas } from '../core/media.js';
 
 const OUTLINE_STEPS = 24;
 
+// Pixels fainter than this are leftovers of a cut-out: counting them would draw a ring around each
+const FAINT_ALPHA = 40;
+
 function silhouette(source, color) {
   const canvas = createCanvas(source.width, source.height);
-  const ctx = canvas.getContext('2d');
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
   ctx.drawImage(source, 0, 0);
-  ctx.globalCompositeOperation = 'source-in';
-  ctx.fillStyle = color;
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));
+  for (let i = 0; i < pixels.data.length; i += 4) {
+    const solid = pixels.data[i + 3] >= FAINT_ALPHA;
+    pixels.data[i] = r;
+    pixels.data[i + 1] = g;
+    pixels.data[i + 2] = b;
+    pixels.data[i + 3] = solid ? 255 : 0;
+  }
+  ctx.putImageData(pixels, 0, 0);
   return canvas;
 }
 
