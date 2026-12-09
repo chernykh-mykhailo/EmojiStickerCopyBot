@@ -1,5 +1,6 @@
 // Reusable form controls
 import { h } from './dom.js';
+import { t } from './telegram.js';
 import { guard } from './ui.js';
 
 export const card = (title, ...children) =>
@@ -23,7 +24,8 @@ export function chips(options, current, onPick) {
   return box;
 }
 
-export function slider(label, min, max, value, onInput) {
+/** resetTo: when given, a ↺ button puts the slider back exactly to that value */
+export function slider(label, min, max, value, onInput, resetTo = null) {
   const paint = (input) => input.style.setProperty('--fill', `${((input.value - min) / (max - min)) * 100}%`);
   const input = h('input', {
     type: 'range', min, max, value,
@@ -33,7 +35,18 @@ export function slider(label, min, max, value, onInput) {
     },
   });
   paint(input);
-  return h('label', { class: 'slider' }, label, input);
+  if (resetTo === null) return h('label', { class: 'slider' }, label, input);
+
+  const reset = h('button', {
+    class: 'slider-reset',
+    title: t('Скинути', 'Reset'),
+    onclick: () => {
+      input.value = resetTo;
+      paint(input);
+      onInput(resetTo);
+    },
+  }, '↺');
+  return h('div', { class: 'slider' }, h('div', { class: 'slider-head' }, label, reset), input);
 }
 
 export const colorInput = (value, onInput) =>

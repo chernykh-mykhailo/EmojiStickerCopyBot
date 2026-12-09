@@ -49,9 +49,9 @@ export function styleSections(state, redraw) {
         state.fillShape,
         set('fillShape'),
       ),
-      slider(t('Масштаб', 'Zoom'), 50, 300, state.zoom, set('zoom')),
-      slider(t('← Зсув →', '← Shift →'), -50, 50, state.shiftX, set('shiftX')),
-      slider(t('↑ Зсув ↓', '↑ Shift ↓'), -50, 50, state.shiftY, set('shiftY')),
+      slider(t('Масштаб', 'Zoom'), 50, 300, state.zoom, set('zoom'), 100),
+      slider(t('← Зсув →', '← Shift →'), -50, 50, state.shiftX, set('shiftX'), 0),
+      slider(t('↑ Зсув ↓', '↑ Shift ↓'), -50, 50, state.shiftY, set('shiftY'), 0),
     ];
   };
 

@@ -51,9 +51,9 @@ const EXTRA = {
       layer.crop ? h('button', { onclick: () => { layer.crop = null; onChange(); } }, t('Без обрізання', 'No crop')) : null,
     ),
     ...(layer.crop ? [
-      slider(t('Масштаб фото', 'Photo zoom'), 100, 400, layer.zoom, (v) => (layer.zoom = v)),
-      slider(t('Зсув ←→', 'Shift ←→'), -50, 50, layer.shiftX, (v) => (layer.shiftX = v)),
-      slider(t('Зсув ↑↓', 'Shift ↑↓'), -50, 50, layer.shiftY, (v) => (layer.shiftY = v)),
+      slider(t('Масштаб фото', 'Photo zoom'), 100, 400, layer.zoom, (v) => (layer.zoom = v), 100),
+      slider(t('Зсув ←→', 'Shift ←→'), -50, 50, layer.shiftX, (v) => (layer.shiftX = v), 0),
+      slider(t('Зсув ↑↓', 'Shift ↑↓'), -50, 50, layer.shiftY, (v) => (layer.shiftY = v), 0),
       h('div', { class: 'row' },
         h('button', { class: layer.frame ? 'on' : '', onclick: () => { layer.frame = !layer.frame; onChange(); } },
           t('🖼 Рамка', '🖼 Frame')),
@@ -76,11 +76,11 @@ export function layerPanel(onChange) {
   };
   return card(t('Обраний шар', 'Selected layer'),
     ...EXTRA[layer.kind](layer, onChange),
-    slider(t('Розмір', 'Size'), 10, 300, layer.size, (v) => (layer.size = v)),
-    slider(t('Поворот', 'Rotation'), -180, 180, layer.angle, (v) => (layer.angle = v)),
+    slider(t('Розмір', 'Size'), 10, 300, layer.size, (v) => (layer.size = v), 100),
+    slider(t('Поворот', 'Rotation'), -180, 180, layer.angle, (v) => (layer.angle = v), 0),
     h('div', { class: 'row' },
       h('button', { onclick: act(raiseLayer) }, t('⬆️ Наверх', '⬆️ To front')),
-      h('button', { class: 'danger', onclick: act(removeLayer) }, t('🗑 Прибрати', '🗑 Remove')),
+      h('button', { class: 'danger', onclick: act(removeLayer) }, t('🗑 Видалити шар', '🗑 Delete layer')),
     ),
   );
 }
