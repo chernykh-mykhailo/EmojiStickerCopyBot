@@ -163,3 +163,18 @@ button.pack {
 .strip button.tile { flex: none; width: 76px; padding: 4px; }
 .strip.open { scrollbar-width: thin; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); max-height: 52vh; overflow-y: auto; }
 .strip.open button.tile { width: auto; padding: 6px; }
+
+/* Every sheet can be closed, even a tall one with no backdrop left to tap */
+#sheet > div > .sheet-close {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: block;
+  margin: -6px 0 -26px auto;
+  width: 36px;
+  height: 36px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--soft);
+}

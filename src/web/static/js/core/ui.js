@@ -27,7 +27,12 @@ const sheetBox = () => document.getElementById('sheet');
 export function openSheet(...children) {
   const box = sheetBox();
   box.className = '';
-  box.replaceChildren(h('div', {}, ...children));
+  const close = h('button', {
+    class: 'sheet-close',
+    'aria-label': 'Close',
+    onclick: () => !box.dataset.busy && closeSheet(),
+  }, '✕');
+  box.replaceChildren(h('div', {}, close, ...children));
   box.hidden = false;
   box.onclick = (e) => {
     if (e.target === box && !box.dataset.busy) closeSheet();
