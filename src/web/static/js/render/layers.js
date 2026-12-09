@@ -6,6 +6,12 @@ import { drawFittedText, drawText, measureText } from './text.js';
 
 const TEXT_SIZE = 90;
 
+/** How far the picture is moved, in canvas pixels (layer.shiftX/Y are percents) */
+const shiftOf = (layer) => ({
+  dx: (layer.shiftX * CANVAS_SIZE) / 100,
+  dy: (layer.shiftY * CANVAS_SIZE) / 100,
+});
+
 function fit(source, box) {
   const ratio = Math.min(box.w / source.w, box.h / source.h);
   const w = source.w * ratio;
@@ -18,10 +24,11 @@ function photoInShape(template, layer, time) {
   const result = createCanvas(CANVAS_SIZE, CANVAS_SIZE);
   const ctx = result.getContext('2d');
   const { photo } = layer;
-  const ratio = Math.max(CANVAS_SIZE / photo.w, CANVAS_SIZE / photo.h);
+  const ratio = (Math.max(CANVAS_SIZE / photo.w, CANVAS_SIZE / photo.h) * layer.zoom) / 100;
   const w = photo.w * ratio;
   const h = photo.h * ratio;
-  drawSource(ctx, photo, time, (CANVAS_SIZE - w) / 2, (CANVAS_SIZE - h) / 2, w, h);
+  const { dx, dy } = shiftOf(layer);
+  drawSource(ctx, photo, time, (CANVAS_SIZE - w) / 2 + dx, (CANVAS_SIZE - h) / 2 + dy, w, h);
   const mask = createCanvas(CANVAS_SIZE, CANVAS_SIZE);
   template.draw(mask.getContext('2d'), { ...layer, fill: '#000', line: '#000' });
   ctx.globalCompositeOperation = 'destination-in';
@@ -66,7 +73,9 @@ const KINDS = {
       const box = template.draw(ctx, layer.photo ? { ...layer, fill: 'rgba(0,0,0,0)' } : layer);
       if (layer.logo) {
         const { x, y, w, h } = fit(layer.logo, box);
-        drawSource(ctx, layer.logo, time, x, y, w, h);
+        const zoom = layer.zoom / 100;
+        const { dx, dy } = shiftOf(layer);
+        drawSource(ctx, layer.logo, time, x + (w - w * zoom) / 2 + dx, y + (h - h * zoom) / 2 + dy, w * zoom, h * zoom);
       } else if (layer.text) {
         drawFittedText(ctx, layer.text, layer.font, layer.line, box);
       }

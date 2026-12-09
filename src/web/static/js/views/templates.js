@@ -14,15 +14,15 @@ const THUMB = 128;
 
 // Kept between tab switches
 const state = {
-  text: '', font: FONTS[0], logo: null, fillShape: false, fill: '#2e4058', line: '#cfe8ff',
+  text: '', font: FONTS[0], logo: null, fillShape: false, zoom: 100, shiftX: 0, shiftY: 0, fill: '#2e4058', line: '#cfe8ff',
   motion: 'none', selected: new Set(),
 };
 
 function sceneFor(id) {
-  const { fill, line, font, logo, fillShape, motion } = state;
+  const { fill, line, font, logo, fillShape, motion, zoom, shiftX, shiftY } = state;
   // a picture either sits inside the shape or fills it and is cut to its outline
   const picture = fillShape ? { photo: logo } : { logo };
-  const layer = shapeLayer(id, { text: state.text || (logo ? '' : 'ABC'), fill, line, font, ...picture });
+  const layer = shapeLayer(id, { text: state.text || (logo ? '' : 'ABC'), fill, line, font, zoom, shiftX, shiftY, ...picture });
   return { ...createScene([layer]), motion };
 }
 
