@@ -71,10 +71,10 @@ const keyControls = (layer, onChange) => {
     },
   }, t('✨ Розумне вирізання', '✨ Smart cut-out'));
   layer.smartModel ||= 'isnet';
-  const models = chips(CUT_MODELS, layer.smartModel, (model) => {
+  const models = chips(CUT_MODELS, layer.smartOn ? layer.smartModel : null, (model) => {
     layer.smartModel = model;
     layer.base ||= layer.source;
-    if (layer.smartOn) runSmart();
+    runSmart(); // picking a model cuts with it right away
   });
   const toggle = h('button', {
     class: layer.keyOn ? 'on' : '',
