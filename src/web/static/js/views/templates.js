@@ -1,6 +1,7 @@
 // One text or logo applied to many templates at once
 import { h } from '../core/dom.js';
 import { FONTS, loadFont } from '../core/fonts.js';
+import { dragScroll } from '../core/drag-scroll.js';
 import { createCanvas } from '../core/media.js';
 import { t } from '../core/telegram.js';
 import { guard, toast } from '../core/ui.js';
@@ -73,6 +74,7 @@ export function templatesView() {
 
   // The result is one pinned strip; the toggle opens it into the whole grid
   const grid = h('div', { class: 'strip' }, tiles);
+  dragScroll(grid);
   const toggle = h('button', {
     onclick: () => {
       const open = grid.classList.toggle('open');
