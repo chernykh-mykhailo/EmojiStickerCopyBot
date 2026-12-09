@@ -46,9 +46,14 @@ const CUT_MODELS = [
 
 const keyControls = (layer, onChange) => {
   const runSmart = () => guard(async () => {
-    toast(t('Вирізаю фон, це може зайняти хвилину…', 'Cutting the background, this may take a minute…'));
     layer.keyOn = false;
-    layer.source = await cutOut(layer.base, layer.smartModel);
+    // finished cut-outs stay on the layer, so toggling back and forth is instant
+    layer.cuts ||= {};
+    if (!layer.cuts[layer.smartModel]) {
+      toast(t('Вирізаю фон, це може зайняти хвилину…', 'Cutting the background, this may take a minute…'));
+      layer.cuts[layer.smartModel] = await cutOut(layer.base, layer.smartModel);
+    }
+    layer.source = layer.cuts[layer.smartModel];
     layer.smartOn = true;
     if (layer.base.frames > CUTOUT_FRAMES) {
       toast(t(`Анімацію обрізано до перших ${CUTOUT_FRAMES} кадрів`, `Animation trimmed to the first ${CUTOUT_FRAMES} frames`));
