@@ -10,9 +10,10 @@ from services.stats_service import StatsService
 from utils.heavy import slots
 from web.assets import AssetStore
 from web.background.runner import BackgroundJobs
-from web.context import ASSETS, BOT, CUTOUTS, ENCODER, HEAVY, JOBS, PACKS, REPO, STATS, TOKEN
+from web.context import ASSETS, BOT, CUTOUTS, ENCODER, FILES, HEAVY, JOBS, PACKS, REPO, STATS, TOKEN
 from web.cutouts import CutoutStore
 from web.encoding import StickerEncoder
+from web.file_proxy import FileProxy
 from web.middleware import api_middleware
 from web.routes import setup_routes
 
@@ -41,11 +42,21 @@ def create_app(
     app[STATS] = stats
     app[ENCODER] = StickerEncoder(app[HEAVY], stats)
     app[CUTOUTS] = CutoutStore(app[HEAVY], stats)
+    app[FILES] = FileProxy(bot)
     setup_routes(app)
     return app
 
 
+class _QuietFiles(logging.Filter):
+    """A pack opens with dozens of thumbnail requests: log only the failed ones"""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        message = record.getMessage()
+        return "GET /api/file/" not in message or ' 200 ' not in message
+
+
 async def start_web_app(app: web.Application, port: int) -> web.AppRunner:
+    logging.getLogger("aiohttp.access").addFilter(_QuietFiles())
     runner = web.AppRunner(app)
     await runner.setup()
     await web.TCPSite(runner, "0.0.0.0", port).start()

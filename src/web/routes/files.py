@@ -5,7 +5,7 @@ import time
 
 from aiohttp import web
 
-from web.context import BOT
+from web.context import FILES
 
 routes = web.RouteTableDef()
 
@@ -27,10 +27,13 @@ async def index(request: web.Request):
 @routes.get("/api/file/{file_id}")
 async def get_file(request: web.Request):
     # Direct Telegram file URLs contain the bot token, so proxy the bytes
-    bot = request.app[BOT]
-    file = await bot.get_file(request.match_info["file_id"])
-    data = (await bot.download_file(file.file_path)).read()
-    return web.Response(body=data, content_type="application/octet-stream")
+    data = await request.app[FILES].get(request.match_info["file_id"])
+    # A file_id always means the same bytes, so the browser may keep them for a day
+    return web.Response(
+        body=data,
+        content_type="application/octet-stream",
+        headers={"Cache-Control": "private, max-age=86400, immutable"},
+    )
 
 
 routes.static(f"/static/{BUILD}", STATIC_DIR)
