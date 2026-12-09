@@ -74,8 +74,8 @@ export function keyControls(layer, onChange) {
 
   buttons.push(key, ...models.querySelectorAll('button'));
   const hint = h('span', { class: 'muted' }, t(
-    'Нейромережа: ISNet — тварини й предмети, U2Net — універсальна, Silueta — швидка, для людей',
-    'AI cut-out: ISNet — animals and objects, U2Net — universal, Silueta — fast, for people'));
+    'ISNet — тварини й предмети, U2Net — універсальна, Silueta — швидка, для людей',
+    'ISNet — animals and objects, U2Net — universal, Silueta — fast, for people'));
   const head = [h('div', { class: 'row' }, key, models), hint, status];
   if (!layer.keyOn) return head;
   return [
