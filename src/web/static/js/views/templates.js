@@ -83,6 +83,7 @@ export function templatesView(rerender) {
   const actions = h('div', { class: 'row' }, foldToggle(strip, t('Усі шаблони', 'All templates')));
 
   return [
+    h('h1', {}, t('Шаблони', 'Templates')),
     history.panel(rerender),
     h('div', { class: 'row' },
       h('div', { class: 'grow' }, h('input', {
