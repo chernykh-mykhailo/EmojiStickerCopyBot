@@ -4,7 +4,7 @@ import { CANVAS_SIZE } from './scene.js';
 const CORNER = 96;
 
 export function drawBackdrop(ctx, scene, size) {
-  if (scene.bg === 'none') return;
+  if (!scene.bg || scene.bg === 'none') return;
   const scale = size / CANVAS_SIZE;
   ctx.save();
   ctx.globalCompositeOperation = 'destination-over';

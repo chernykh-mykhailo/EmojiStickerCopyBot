@@ -10,7 +10,7 @@ const DASHES = 24;
 const RAINBOW = ['#ff4d4d', '#ff9f1c', '#ffe14d', '#4ade80', '#38bdf8', '#8b5cf6', '#ff4d4d'];
 
 const cache = new Map();
-const MAX_CACHED = 40;
+const MAX_CACHED = 8; // each is a full canvas: a phone should not hold many
 
 function maskOf(shape) {
   const canvas = createCanvas(CANVAS_SIZE, CANVAS_SIZE);

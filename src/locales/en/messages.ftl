@@ -74,7 +74,7 @@ btn-raw-sticker = 🖼 Sticker
 btn-raw-emoji = 😀 Emoji
 msg-edit-note = You can edit it in the Studio: shape, frame, effects, with a live preview.
 btn-edit-note = 🎨 Edit in the Studio
-msg-select-target = 🎯 Select pack to add this sticker:
+msg-select-target = 🎯 Which pack should it go to?
 msg-select-format = ✨ Select format for copying:
 msg-pack-manage = 🛠 <b>Pack Management:</b> {$title}
     What would you like to do?
