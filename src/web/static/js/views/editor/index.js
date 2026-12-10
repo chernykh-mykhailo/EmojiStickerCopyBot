@@ -11,6 +11,7 @@ import { historyPanel, saveEditor } from './history.js';
 import { layerPanel } from './layer-panel.js';
 import { createStage } from './stage.js';
 import { editor, resetEditor } from './state.js';
+import { trimPanel } from './trim-panel.js';
 
 async function replaceSticker() {
   const { packName, uid, type } = editor.replacing;
@@ -64,6 +65,7 @@ export function editorView(rerender) {
     h('h1', {}, editor.replacing ? t('Редагування стікера', 'Edit sticker') : t('Редактор', 'Editor')),
     historyPanel(rerender),
     createStage(refresh),
+    trimPanel(),
     addPanel(refresh),
     panel,
     backdropPanel(),

@@ -104,3 +104,31 @@ progress { width: 100%; accent-color: var(--accent); }
 .custom-size { margin-top: 10px; }
 .custom-size[hidden] { display: none; }
 .custom-size label { display: grid; gap: 4px; font-size: 12px; }
+
+/* Picking a part of a video */
+.trim {
+  position: relative;
+  height: 56px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--soft) center / 100% 100% no-repeat;
+  touch-action: none;
+  cursor: pointer;
+  user-select: none;
+}
+.trim-pick {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  box-sizing: border-box;
+  border: 3px solid var(--accent);
+  border-radius: 10px;
+  /* darkens everything outside the window */
+  box-shadow: 0 0 0 100vmax rgba(8, 6, 14, .65);
+  cursor: grab;
+}
+.trim-edge { position: absolute; top: 0; bottom: 0; left: -3px; width: 16px; background: var(--accent); cursor: ew-resize; }
+.trim-edge.end { left: auto; right: -3px; }
+.trim-edge::after { content: ""; position: absolute; top: 30%; bottom: 30%; left: 7px; width: 2px; background: var(--accent-ink); }
+.trim-numbers { margin: 10px 0 6px; }
+.trim-numbers label { display: grid; gap: 4px; font-size: 12px; }

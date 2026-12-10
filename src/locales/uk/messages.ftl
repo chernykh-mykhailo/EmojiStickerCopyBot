@@ -33,6 +33,14 @@ err-name-exists = ❌ Назва <code>{$name}</code> вже зайнята. О�
 err-generic = ❌ Сталася помилка: {$error}
 item-added-next-part = 📚 Пак <b>{$full}</b> уже повний, тож стікер пішов у продовження: <a href="https://t.me/addstickers/{$name}">{$title}</a>
 msg-pack-continued = 📚 Усе не влізло в один пак, решта тут: <a href="{ $link }">{ $title }</a>
+msg-trimmed = ✂️ Відео триває { $seconds } с, а стікер може лише 3, тож я взяв початок.
+msg-pick-clip = Інший шматок можна вибрати в студії.
+btn-pick-clip = ✂️ Вибрати шматок у студії
+btn-speed-up = ⏩ Прискорити, щоб влізло все
+msg-speeding-up = ⏳ Прискорюю…
+msg-sped-up = ⏩ Готово, тепер у стікер влізло все відео.
+msg-speed-expired = Кнопка застаріла. Надішли відео ще раз.
+msg-speed-gone = Цього стікера вже немає в паку.
 processing-item = ⏳ Обробка...
 item-added = ✅ Додано до <a href="https://t.me/addstickers/{$name}">{$title}</a>! Всього стікерів: {$count}
 copy-started = ⏳ Клонування паку "{$title}" розпочато!

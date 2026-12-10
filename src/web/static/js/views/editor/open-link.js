@@ -3,6 +3,7 @@ import { api } from '../../core/api.js';
 import { sheetSource } from '../../core/media.js';
 import { t } from '../../core/telegram.js';
 import { CANVAS_SIZE, imageLayer } from '../../render/scene.js';
+import { clipSource, STICKER_SECONDS } from './clip-source.js';
 import { openPackSticker } from './open-pack-sticker.js';
 import { addLayer, editor, resetEditor } from './state.js';
 
@@ -13,6 +14,17 @@ async function openNote(fileId, replacing) {
   addLayer(imageLayer(source, { box: CANVAS_SIZE, round: true, folds: { crop: true } }));
   editor.replacing = replacing;
   return t('Кружечок у редакторі', 'The video note is in the editor');
+}
+
+/** A video longer than a sticker: starts with its beginning, any part can be picked */
+async function openClip({ fileId, total, isRound }, replacing) {
+  const clip = { fileId, total, isRound, start: 0, length: Math.min(STICKER_SECONDS, total) };
+  const source = await clipSource(clip);
+  resetEditor();
+  clip.layer = imageLayer(source, { box: CANVAS_SIZE, round: isRound });
+  addLayer(clip.layer);
+  Object.assign(editor, { replacing, clip });
+  return t('Вибери шматок під картинкою', 'Pick the part below the picture');
 }
 
 async function openSticker(packName, uid) {
@@ -26,6 +38,10 @@ async function openSticker(packName, uid) {
 export function openFromLink() {
   const query = new URLSearchParams(window.location.search);
   const [note, packName, uid, type] = ['note', 'pack', 'uid', 'type'].map((key) => query.get(key));
-  if (note) return openNote(note, packName && uid && type ? { packName, uid, type } : null);
+  const replacing = packName && uid && type ? { packName, uid, type } : null;
+  const fileId = query.get('clip');
+  const total = Number(query.get('seconds'));
+  if (fileId && total > 0) return openClip({ fileId, total, isRound: query.get('round') === '1' }, replacing);
+  if (note) return openNote(note, replacing);
   return packName && uid ? openSticker(packName, uid) : null;
 }

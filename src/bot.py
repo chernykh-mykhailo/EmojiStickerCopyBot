@@ -10,7 +10,7 @@ from core.logger import setup_logger
 from core.di import container
 from database.connection import DatabaseHelper
 from database.models import Base
-from handlers import common, packs, letter_generator, stats, studio
+from handlers import common, packs, letter_generator, stats, studio, speed_up
 from utils.commands import set_commands
 from web.launch import launch_web_app
 
@@ -35,6 +35,7 @@ async def main():
     dp.include_router(common.router)
     dp.include_router(stats.router)
     dp.include_router(studio.router)
+    dp.include_router(speed_up.router)
     dp.include_router(packs.router)
     dp.include_router(letter_generator.router)
 

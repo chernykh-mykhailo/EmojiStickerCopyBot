@@ -41,7 +41,7 @@ async function restore(entry) {
   await Promise.all(scene.layers.filter((l) => l.font).map((l) => loadFont(l.font, l.text)));
   // key color and smart cut-out are applied from the saved cut-out, no server work
   await Promise.all(scene.layers.filter((l) => l.kind === 'image' && (l.keyOn || l.smartOn)).map((l) => rebuild(l)));
-  Object.assign(editor, { scene, selected: scene.layers.at(-1) ?? null, replacing: null, historyId: entry.id });
+  Object.assign(editor, { scene, selected: scene.layers.at(-1) ?? null, replacing: null, historyId: entry.id, clip: null });
 }
 
 function tile(entry, reload) {

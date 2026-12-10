@@ -8,6 +8,8 @@ export const editor = {
   replacing: null,
   /** the saved entry this work belongs to, so saving again updates it */
   historyId: null,
+  /** {fileId, total, isRound, start, length, layer} while a part of a long video can be picked */
+  clip: null,
 };
 
 export function addLayer(layer) {
@@ -29,8 +31,9 @@ export function editSticker(source, replacing) {
   editor.scene = createScene();
   addLayer(imageLayer(source, { box: CANVAS_SIZE }));
   editor.replacing = replacing;
+  editor.clip = null;
 }
 
 export function resetEditor() {
-  Object.assign(editor, { scene: createScene(), selected: null, replacing: null, historyId: null });
+  Object.assign(editor, { scene: createScene(), selected: null, replacing: null, historyId: null, clip: null });
 }

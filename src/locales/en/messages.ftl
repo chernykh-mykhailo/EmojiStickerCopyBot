@@ -32,6 +32,14 @@ err-name-exists = ❌ Name <code>{$name}</code> is already taken. Choose another
 err-generic = ❌ An error occurred: {$error}
 item-added-next-part = 📚 The pack <b>{$full}</b> is full, so the sticker went into the next one: <a href="https://t.me/addstickers/{$name}">{$title}</a>
 msg-pack-continued = 📚 Not everything fit into one pack, the rest is here: <a href="{ $link }">{ $title }</a>
+msg-trimmed = ✂️ The video is { $seconds } s long and a sticker can only be 3, so I took the beginning.
+msg-pick-clip = You can pick another part in the Studio.
+btn-pick-clip = ✂️ Pick the part in the Studio
+btn-speed-up = ⏩ Speed up so it all fits
+msg-speeding-up = ⏳ Speeding up…
+msg-sped-up = ⏩ Done, the whole video is in the sticker now.
+msg-speed-expired = This button has expired. Send the video again.
+msg-speed-gone = This sticker is no longer in the pack.
 processing-item = ⏳ Processing...
 item-added = ✅ Added to <a href="https://t.me/addstickers/{$name}">{$title}</a>! Total stickers: {$count}
 copy-started = ⏳ Cloning started for "{$title}"!

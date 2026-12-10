@@ -1,4 +1,5 @@
 import logging
+from utils.clip import cut_clip
 from utils.heavy import run_heavy
 from utils.image import ImageProcessor
 from utils.video import VideoProcessor
@@ -20,8 +21,12 @@ class StickerService:
         is_source_emoji: bool = None,
         bg_model: str = "isnet-general-use",
         round_video: bool = False,
+        squeeze_seconds: float | None = None,
     ) -> tuple[bytes | str, str]:
-        """Download file and convert/resize it based on target pack type"""
+        """Download file and convert/resize it based on target pack type.
+
+        squeeze_seconds: speed that much of a long video up to fit into a sticker.
+        """
         # Determine format if source sticker is known
         source_type = None
         is_source_emoji = None
@@ -67,6 +72,7 @@ class StickerService:
             target_format,
             bg_model,
             round_video,
+            squeeze_seconds,
         )
 
     @staticmethod
@@ -76,7 +82,11 @@ class StickerService:
         target_format: str,
         bg_model: str,
         round_video: bool = False,
+        squeeze_seconds: float | None = None,
     ) -> tuple[bytes, str]:
+        if squeeze_seconds:
+            file_data, file_path = cut_clip(file_data, 0, squeeze_seconds), "clip.mp4"
+
         # A video note stays a round video whatever the pack format is;
         # "without background" cuts the person out below, like for any video
         if round_video and "nobg" not in target_format:

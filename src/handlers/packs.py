@@ -20,6 +20,7 @@ from keyboards.media_kind import format_prompt_key, media_kind, prompt_key
 from keyboards.studio_offer import added_message, sticker_ids
 from utils.pack_link import pack_name_from
 from utils.caption_emoji import caption_emoji
+from keyboards.long_video import long_video, media_seconds
 from keyboards.inline import (
     get_bg_engine_keyboard,
     get_packs_keyboard,
@@ -305,6 +306,14 @@ async def finalize_pack_setup(
                 sticker_type,
                 before=set(),
                 note_file_id=file_id if data.get("pending_round") else None,
+                long=long_video(
+                    data.get("pending_duration", 0),
+                    file_id,
+                    data.get("pending_round", False),
+                    target_format,
+                    bg_model,
+                ),
+                user_id=user.id,
             )
 
             if isinstance(event, types.CallbackQuery):
@@ -486,6 +495,10 @@ async def process_item(message: types.Message, state: FSMContext, bot: Bot):
             sticker_type,
             before,
             note_file_id=file_id if message.video_note else None,
+            long=long_video(
+                media_seconds(message), file_id, bool(message.video_note), target_format
+            ),
+            user_id=message.from_user.id,
         )
         await guest_safe_answer(
             message, done_text, reply_markup=done_markup, parse_mode="HTML"
@@ -1078,6 +1091,7 @@ async def handle_incoming_media(message: types.Message, state: FSMContext, bot: 
         pending_sticker_type=sticker_type,
         pending_is_emoji=is_source_emoji,
         pending_round=bool(message.video_note),
+        pending_duration=media_seconds(message),
         pending_kind=(kind := media_kind(message, file_id, is_source_emoji)),
     )
 
@@ -1226,6 +1240,7 @@ async def handle_guest_mode_reply(
         pending_sticker_type=sticker_type,
         pending_is_emoji=is_source_emoji,
         pending_round=bool(replied.video_note),
+        pending_duration=media_seconds(replied),
         pending_kind=(kind := media_kind(replied, file_id, is_source_emoji)),
     )
 
@@ -1779,6 +1794,14 @@ async def add_item_to_pack(
                 pack_info.set_type,
                 before,
                 note_file_id=file_id if round_video else None,
+                long=long_video(
+                    data.get("pending_duration", 0) if is_callback else media_seconds(message),
+                    file_id,
+                    round_video,
+                    target_format,
+                    bg_model,
+                ),
+                user_id=user.id,
             )
             if is_callback:
                 if isinstance(event, types.CallbackQuery):
@@ -2098,6 +2121,7 @@ async def process_select_emoji(callback: types.CallbackQuery, state: FSMContext,
             pending_sticker_type=sticker_type,
             pending_is_emoji=is_source_emoji,
             pending_round=False,
+            pending_duration=0,
             pending_kind="emoji",
         )
         

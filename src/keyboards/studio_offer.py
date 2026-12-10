@@ -8,6 +8,7 @@ from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
 
 from core.config import config
 from keyboards.inline import get_open_pack_keyboard
+from keyboards.long_video import LongVideo, SpeedOffer, remember_offer
 from utils.l10n import l10n
 
 logger = logging.getLogger(__name__)
@@ -48,10 +49,13 @@ async def added_message(
     pack_type: str,
     before: set[str] | None,
     note_file_id: str | None = None,
+    long: LongVideo | None = None,
+    user_id: int | None = None,
 ) -> tuple[str, InlineKeyboardMarkup]:
     """The success message and its buttons, with the Studio offer where possible"""
     markup = get_open_pack_keyboard(locale, pack_name)
-    if not _can_open_studio(message):
+    studio = _can_open_studio(message)
+    if not studio and not long:
         return text, markup
 
     # A video note is edited from the original, which still has the whole picture
@@ -60,19 +64,37 @@ async def added_message(
     added = (after or set()) - (before or set())
     # The editor replaces this sticker, so only when there is no doubt which it is;
     # otherwise it just offers to add the edited one
-    if len(added) == 1:
+    uid = added.pop() if len(added) == 1 else None
+    if uid:
         params.update(
             pack=pack_name,
-            uid=added.pop(),
+            uid=uid,
             type="custom_emoji" if pack_type == "custom_emoji" else "regular",
         )
-    if not params:
-        return text, markup
 
-    button = InlineKeyboardButton(
-        text=l10n.get_text(locale, "btn-edit-note"),
-        web_app=WebAppInfo(url=_editor_url(params)),
-    )
-    if note_file_id:  # not obvious that a video note can be edited, so say it
-        text = f"{text}\n\n{l10n.get_text(locale, 'msg-edit-note')}"
-    return text, InlineKeyboardMarkup(inline_keyboard=[[button], *markup.inline_keyboard])
+    rows = []
+    notes = []
+    if long:
+        notes.append(l10n.get_text(locale, "msg-trimmed", seconds=long.seconds))
+        # the editor picks the piece from the original video
+        params.pop("note", None)
+        params.update(clip=long.file_id, seconds=long.seconds, round=int(long.is_round))
+        if uid and user_id and long.can_speed_up:
+            token = remember_offer(SpeedOffer(user_id, pack_name, uid, long))
+            rows.append([InlineKeyboardButton(
+                text=l10n.get_text(locale, "btn-speed-up"),
+                callback_data=f"speed_up:{token}",
+            )])
+    if studio and params:
+        rows.insert(0, [InlineKeyboardButton(
+            text=l10n.get_text(locale, "btn-pick-clip" if long else "btn-edit-note"),
+            web_app=WebAppInfo(url=_editor_url(params)),
+        )])
+        if long:
+            notes.append(l10n.get_text(locale, "msg-pick-clip"))
+        elif note_file_id:  # not obvious that a video note can be edited, so say it
+            notes.append(l10n.get_text(locale, "msg-edit-note"))
+
+    if notes:
+        text = text + "\n\n" + " ".join(notes)
+    return text, InlineKeyboardMarkup(inline_keyboard=[*rows, *markup.inline_keyboard])
