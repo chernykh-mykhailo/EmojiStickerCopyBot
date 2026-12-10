@@ -2,9 +2,12 @@
 
 import re
 
+# Older symbols that are emoji by themselves; others from that range (★ ♪ ✓)
+# are plain text to Telegram unless the emoji marker U+FE0F follows
+_OLD_EMOJI = "⌚⌛⏩⏪⏫⏬⏰⏳◽◾☔☕♈♉♊♋♌♍♎♏♐♑♒♓♿⚓⚡⚪⚫⚽⚾⛄⛅⛎⛔⛪⛲⛳⛵⛺⛽✅✊✋✨❌❎❓❔❕❗➕➖➗➰➿⬛⬜⭐⭕"
 _SYMBOL = (
-    "[\U0001f300-\U0001faff\U0001f000-\U0001f0ff"
-    "⌀-⏿☀-➿⬅-⭕↔-↪‼⁉〰]"
+    f"(?:[\U0001f300-\U0001faff\U0001f004\U0001f0cf{_OLD_EMOJI}]"
+    "|[↔-⯿‼⁉〰](?=️))"
 )
 _MODIFIERS = "[️\U0001f3fb-\U0001f3ff\U000e0020-\U000e007f]*"
 _EMOJI = re.compile(

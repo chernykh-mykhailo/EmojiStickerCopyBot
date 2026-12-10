@@ -36,7 +36,8 @@ async def publish_pack(
 ):
     added = 0
     reason = None
-    continued = {}  # parts the pack overflowed into, in order
+    target = job.name
+    continued = []  # parts the pack overflowed into, in order
     try:
         # Like pack copying in the chat: create with one sticker, then add the
         # rest. A huge first request could time out and leave an unknown pack.
@@ -49,9 +50,10 @@ async def publish_pack(
             await asyncio.sleep(NEW_SET_SETTLE)
         for item in job.items[added:]:
             sticker = await input_sticker(*item)
-            landed = await packs.add_sticker(job.user_id, job.name, sticker)
-            if landed != job.name:
-                continued[landed] = True
+            landed = await packs.add_sticker(job.user_id, target, sticker)
+            if landed != target:
+                target = landed
+                continued.append(landed)
             added += 1
             await asyncio.sleep(PAUSE_BETWEEN_ADDS)
     except Exception as e:

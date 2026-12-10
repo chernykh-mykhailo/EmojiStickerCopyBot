@@ -473,6 +473,7 @@ async def process_item(message: types.Message, state: FSMContext, bot: Bot):
             count="?",
         )
         if landed != full_name:
+            await state.update_data(full_name=landed)
             done_text = await next_part_text(
                 message.from_user.language_code, data.get("pack_title", full_name), landed
             )
@@ -748,6 +749,8 @@ async def run_cloning(
         await asyncio.sleep(2)
 
         total = len(source_set.stickers)
+        target = target_name  # moves on if the copy does not fit into one pack
+        continued = []
         for i, s in enumerate(source_set.stickers[1:], start=2):
             # For remaining stickers, we can use copy_only if formats match and not emoji
             needs_processing_rest = ("emoji" in target_format) or (
@@ -763,7 +766,10 @@ async def run_cloning(
             input_sticker = sticker_service.create_input_sticker(
                 file_data, s.emoji or "😀", sticker_format
             )
-            await pack_service.add_sticker(user_id, target_name, input_sticker)
+            landed = await pack_service.add_sticker(user_id, target, input_sticker)
+            if landed != target:
+                target = landed
+                continued.append(landed)
             copied = i
 
             # Update progress every 5 stickers or last one
@@ -806,6 +812,18 @@ async def run_cloning(
             ),
             reply_markup=get_open_pack_keyboard(locale, target_name),
         )
+        for name in continued:
+            part = await container.resolve(StickerRepository).get_by_name(name)
+            await bot.send_message(
+                user_id,
+                l10n.get_text(
+                    locale,
+                    "msg-pack-continued",
+                    title=html.quote(part.title if part else target_title),
+                    link=f"https://t.me/addstickers/{name}",
+                ),
+                reply_markup=get_open_pack_keyboard(locale, name),
+            )
     except Exception as e:
         logger.exception(f"Error during cloning: {e}")
         await bot.send_message(
@@ -1749,6 +1767,8 @@ async def add_item_to_pack(
                 count=pack_info.sticker_count + 1,
             )
             if landed != pack_name:
+                if data.get("target_pack") == pack_name:  # copy mode follows along
+                    await state.update_data(target_pack=landed)
                 msg_text = await next_part_text(locale, pack_info.title, landed)
             msg_text, open_markup = await added_message(
                 bot,
