@@ -20,6 +20,7 @@ export const createScene = (layers = []) => ({
   bgColor: '#6d45f0',
   bgColor2: '#e6dcff',
   bgShape: 'rounded',
+  bgSize: 100,
 });
 
 const placed = (props) => ({ x: CANVAS_SIZE / 2, y: CANVAS_SIZE / 2, size: 100, angle: 0, ...props });
@@ -32,7 +33,7 @@ export const textLayer = (text, props = {}) => placed({
 export const tileLayer = (shape, color) => placed({ kind: 'tile', shape, color });
 
 export const imageLayer = (source, props = {}) => placed({
-  kind: 'image', source, box: 440, crop: null, zoom: 100, shiftX: 0, shiftY: 0, frame: false, frameStyle: 'solid', frameWidth: 18, frameColor: '#ffffff', frameColor2: '#6d45f0', ...props,
+  kind: 'image', source, box: 440, crop: null, shapeSize: 100, zoom: 100, shiftX: 0, shiftY: 0, frame: false, frameStyle: 'solid', frameWidth: 18, frameColor: '#ffffff', frameColor2: '#6d45f0', ...props,
 });
 
 export const shapeLayer = (template, props = {}) => placed({

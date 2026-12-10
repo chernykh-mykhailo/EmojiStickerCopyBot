@@ -1,5 +1,5 @@
 // The background behind everything: nothing, a color or a gradient
-import { PALETTES, card, chips, colorInput } from '../../core/controls.js';
+import { PALETTES, card, chips, colorInput, slider } from '../../core/controls.js';
 import { h } from '../../core/dom.js';
 import { t } from '../../core/telegram.js';
 import { editor } from './state.js';
@@ -39,6 +39,7 @@ export function backdropPanel() {
           h('span', { class: 'muted' }, t('свій колір', 'your color')),
         ),
         chips(SHAPES, scene.bgShape, (bgShape) => (scene.bgShape = bgShape)),
+        slider(t('Розмір фону', 'Background size'), 40, 100, scene.bgSize, (v) => (scene.bgSize = v), 100),
         h('span', { class: 'muted' }, t(
           'Щоб фон було краще видно, зменш «Розмір» картинки або вибери їй форму.',
           'To see more of it, make the picture smaller or give it a shape.',

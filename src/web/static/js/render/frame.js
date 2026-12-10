@@ -12,9 +12,15 @@ const RAINBOW = ['#ff4d4d', '#ff9f1c', '#ffe14d', '#4ade80', '#38bdf8', '#8b5cf6
 const cache = new Map();
 const MAX_CACHED = 8; // each is a full canvas: a phone should not hold many
 
-function maskOf(shape) {
+/** The silhouette of a shape; percent resizes it around the centre */
+export function shapeMask(template, props, percent = 100) {
   const canvas = createCanvas(CANVAS_SIZE, CANVAS_SIZE);
-  findTemplate(shape).draw(canvas.getContext('2d'), { fill: '#000', line: '#000', text: '' });
+  const ctx = canvas.getContext('2d');
+  const half = CANVAS_SIZE / 2;
+  ctx.translate(half, half);
+  ctx.scale(percent / 100, percent / 100);
+  ctx.translate(-half, -half);
+  template.draw(ctx, { ...props, fill: '#000', line: '#000' });
   return canvas;
 }
 
@@ -73,7 +79,7 @@ function paintOf(ctx, { frameStyle, frameColor, frameColor2 }) {
 }
 
 function build(layer) {
-  const mask = maskOf(layer.crop);
+  const mask = shapeMask(findTemplate(layer.crop), { text: '' }, layer.shapeSize);
   const canvas = layer.frameStyle === 'double' ? doubleRing(mask, layer.frameWidth) : ring(mask, layer.frameWidth);
   const ctx = canvas.getContext('2d');
   if (layer.frameStyle === 'dashed') cutDashes(ctx);
@@ -85,7 +91,7 @@ function build(layer) {
 
 /** The frame of an image layer on a transparent canvas; the same settings are drawn only once */
 export function frameImage(layer) {
-  const key = [layer.crop, layer.frameStyle, layer.frameWidth, layer.frameColor, layer.frameColor2].join('|');
+  const key = [layer.crop, layer.shapeSize, layer.frameStyle, layer.frameWidth, layer.frameColor, layer.frameColor2].join('|');
   if (!cache.has(key)) {
     // dragging a slider makes many variants: forget the oldest
     if (cache.size >= MAX_CACHED) cache.delete(cache.keys().next().value);

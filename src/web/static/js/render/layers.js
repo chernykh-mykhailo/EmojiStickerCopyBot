@@ -1,7 +1,7 @@
 // Drawing of single layers and their bounds (used for dragging)
 import { createCanvas, drawSource } from '../core/media.js';
 import { findTemplate } from '../templates/index.js';
-import { frameImage } from './frame.js';
+import { frameImage, shapeMask } from './frame.js';
 import { CANVAS_SIZE, shapeLayer } from './scene.js';
 import { drawFittedText, drawText, measureText } from './text.js';
 
@@ -30,10 +30,8 @@ function photoInShape(template, layer, time) {
   const h = photo.h * ratio;
   const { dx, dy } = shiftOf(layer);
   drawSource(ctx, photo, time, (CANVAS_SIZE - w) / 2 + dx, (CANVAS_SIZE - h) / 2 + dy, w, h);
-  const mask = createCanvas(CANVAS_SIZE, CANVAS_SIZE);
-  template.draw(mask.getContext('2d'), { ...layer, fill: '#000', line: '#000' });
   ctx.globalCompositeOperation = 'destination-in';
-  ctx.drawImage(mask, 0, 0);
+  ctx.drawImage(shapeMask(template, layer, layer.shapeSize), 0, 0);
   ctx.globalCompositeOperation = 'source-over';
   return result;
 }
@@ -41,7 +39,7 @@ function photoInShape(template, layer, time) {
 /** An image cut to a template silhouette (and optionally framed), drawn centered in a side x side square */
 function drawCropped(ctx, layer, time, side) {
   const template = findTemplate(layer.crop);
-  const base = { ...shapeLayer(layer.crop), photo: layer.source, zoom: layer.zoom, shiftX: layer.shiftX, shiftY: layer.shiftY };
+  const base = { ...shapeLayer(layer.crop), photo: layer.source, shapeSize: layer.shapeSize, zoom: layer.zoom, shiftX: layer.shiftX, shiftY: layer.shiftY };
   const art = photoInShape(template, base, time);
   if (layer.frame) art.getContext('2d').drawImage(frameImage(layer), 0, 0);
   ctx.drawImage(art, -side / 2, -side / 2, side, side);

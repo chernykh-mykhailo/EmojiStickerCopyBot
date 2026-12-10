@@ -9,6 +9,10 @@ export function drawBackdrop(ctx, scene, size) {
   ctx.save();
   ctx.globalCompositeOperation = 'destination-over';
   ctx.scale(scale, scale);
+  const shrink = (scene.bgSize || 100) / 100;
+  ctx.translate(CANVAS_SIZE / 2, CANVAS_SIZE / 2);
+  ctx.scale(shrink, shrink);
+  ctx.translate(-CANVAS_SIZE / 2, -CANVAS_SIZE / 2);
   if (scene.bg === 'gradient') {
     const gradient = ctx.createLinearGradient(0, 0, CANVAS_SIZE, CANVAS_SIZE);
     gradient.addColorStop(0, scene.bgColor);

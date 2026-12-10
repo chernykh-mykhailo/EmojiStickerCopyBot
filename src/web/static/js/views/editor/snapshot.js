@@ -4,11 +4,11 @@ import { createScene, imageLayer, shapeLayer } from '../../render/scene.js';
 
 const SCENE_KEYS = [
   'motion', 'intensity', 'outline', 'outlineColor', 'outlineWidth',
-  'shadow', 'shadowBlur', 'shadowOffset', 'shadowOpacity', 'glow', 'glowColor', 'glowSize', 'bg', 'bgColor', 'bgColor2', 'bgShape',
+  'shadow', 'shadowBlur', 'shadowOffset', 'shadowOpacity', 'glow', 'glowColor', 'glowSize', 'bg', 'bgColor', 'bgColor2', 'bgShape', 'bgSize',
 ];
 // Plain numbers, strings and flags of a layer: kept as they are
 const LAYER_KEYS = [
-  'kind', 'x', 'y', 'size', 'angle', 'box', 'crop', 'zoom', 'shiftX', 'shiftY', 'frame', 'frameStyle', 'frameWidth', 'frameColor', 'frameColor2',
+  'kind', 'x', 'y', 'size', 'angle', 'box', 'crop', 'shapeSize', 'zoom', 'shiftX', 'shiftY', 'frame', 'frameStyle', 'frameWidth', 'frameColor', 'frameColor2',
   'text', 'font', 'color', 'stroke', 'strokeWidth', 'template', 'fill', 'line',
   'keyOn', 'keyColor', 'keyTolerance', 'keyInner', 'smartOn', 'smartModel',
 ];
