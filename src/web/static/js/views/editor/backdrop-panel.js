@@ -16,24 +16,32 @@ const SHAPES = [
   ['square', t('Квадрат', 'Square')],
 ];
 
+const set = (key) => (v) => (editor.scene[key] = v);
+
+const blurSliders = (scene) => [
+  slider(t('Розмиття', 'Blur'), 0, 100, scene.bgBlur, set('bgBlur'), 75),
+  slider(t('Наближення фону', 'Background zoom'), 100, 300, scene.bgZoom, set('bgZoom'), 150),
+  slider(t('Затемнення', 'Darkening'), 0, 70, scene.bgShade, set('bgShade'), 18),
+];
+
 export function backdropPanel() {
   const box = h('div');
   const draw = () => {
     const { scene } = editor;
-    const set = (changes) => {
+    const apply = (changes) => {
       Object.assign(scene, changes);
       draw();
     };
     const swatches = PALETTES.map(([first, second]) => {
-      const button = h('button', { class: 'swatch', onclick: () => set({ bgColor: first, bgColor2: second }) });
+      const button = h('button', { class: 'swatch', onclick: () => apply({ bgColor: first, bgColor2: second }) });
       button.style.background = scene.bg === 'gradient' ? `linear-gradient(135deg, ${first}, ${second})` : first;
       return button;
     });
 
     box.replaceChildren(card(t('Задній фон', 'Background'),
-      chips(KINDS, scene.bg, (bg) => set({ bg })),
+      chips(KINDS, scene.bg, (bg) => apply({ bg })),
       ...(scene.bg === 'none' ? [] : [
-        ...(scene.bg === 'picture' ? [] : [
+        ...(scene.bg === 'picture' ? blurSliders(scene) : [
           h('div', { class: 'chips' }, swatches),
           h('div', { class: 'row' },
             colorInput(scene.bgColor, (v) => (scene.bgColor = v)),

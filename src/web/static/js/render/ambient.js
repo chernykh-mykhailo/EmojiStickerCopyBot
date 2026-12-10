@@ -3,10 +3,9 @@
 import { createCanvas, drawSource } from '../core/media.js';
 import { CANVAS_SIZE } from './scene.js';
 
-const ZOOM = 1.5; // past the transparent corners of a round picture
-const SHRINK = [128, 64, 32, 16]; // halving step by step keeps an animation from flickering
-const GROW = [48, 128];
-const SHADE = 'rgba(0, 0, 0, .18)'; // the sticker on top must stand out
+const SHARP = 128; // side of the copy at no blur
+const BLURRIEST = 8;
+const ENLARGED = 384;
 
 const pictureOf = (layer) => (layer.kind === 'image' ? layer.base || layer.source : layer.photo);
 
@@ -16,18 +15,29 @@ function resized(image, side) {
   return canvas;
 }
 
+/** Shrinks step by step (an animation would flicker otherwise), then grows back smoothly */
+function blurred(image, amount) {
+  const target = Math.round(SHARP * (BLURRIEST / SHARP) ** (amount / 100));
+  let result = image;
+  while (result.width / 2 > target) result = resized(result, Math.round(result.width / 2));
+  result = resized(result, target);
+  while (result.width * 3 < ENLARGED) result = resized(result, result.width * 3);
+  return result;
+}
+
 /** A CANVAS_SIZE square made from the lowest picture of the scene, or null without one */
 export function ambientImage(scene, time) {
   const source = scene.layers.map(pictureOf).find(Boolean);
   if (!source) return null;
 
-  const first = createCanvas(SHRINK[0], SHRINK[0]);
-  const ratio = Math.max(SHRINK[0] / source.w, SHRINK[0] / source.h) * ZOOM;
+  // zoomed in, so that the transparent corners of a round picture stay outside
+  const first = createCanvas(SHARP, SHARP);
+  const ratio = Math.max(SHARP / source.w, SHARP / source.h) * ((scene.bgZoom ?? 150) / 100);
   const w = source.w * ratio;
   const h = source.h * ratio;
-  drawSource(first.getContext('2d'), source, time, (SHRINK[0] - w) / 2, (SHRINK[0] - h) / 2, w, h);
+  drawSource(first.getContext('2d'), source, time, (SHARP - w) / 2, (SHARP - h) / 2, w, h);
 
-  const small = [...SHRINK.slice(1), ...GROW].reduce(resized, first);
+  const small = blurred(first, scene.bgBlur ?? 75);
 
   const result = createCanvas(CANVAS_SIZE, CANVAS_SIZE);
   const ctx = result.getContext('2d');
@@ -37,7 +47,8 @@ export function ambientImage(scene, time) {
   ctx.globalCompositeOperation = 'destination-over';
   ctx.drawImage(resized(small, 1), 0, 0, CANVAS_SIZE, CANVAS_SIZE);
   ctx.globalCompositeOperation = 'source-atop';
-  ctx.fillStyle = SHADE;
+  // darker, so the sticker on top stands out
+  ctx.fillStyle = `rgba(0, 0, 0, ${(scene.bgShade ?? 18) / 100})`;
   ctx.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
   return result;
 }

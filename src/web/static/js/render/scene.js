@@ -21,6 +21,9 @@ export const createScene = (layers = []) => ({
   bgColor2: '#e6dcff',
   bgShape: 'rounded',
   bgSize: 100,
+  bgBlur: 75, // these three are for the 'picture' background
+  bgZoom: 150,
+  bgShade: 18,
 });
 
 const placed = (props) => ({ x: CANVAS_SIZE / 2, y: CANVAS_SIZE / 2, size: 100, angle: 0, ...props });
