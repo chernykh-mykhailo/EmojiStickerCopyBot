@@ -56,6 +56,13 @@ button.pack {
   white-space: normal;
 }
 .pack span { color: var(--muted); font-size: 12px; white-space: nowrap; margin-left: 10px; }
+button.pack[hidden] { display: none; }
+.sticker-icon svg { width: 1.3em; height: 1.3em; vertical-align: -.3em; }
+
+.list-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.list-head h1 { margin: 0; }
+.list-head .chips { flex-wrap: nowrap; gap: 6px; }
+.list-head button { padding: 7px 11px; }
 
 #tabs {
   position: fixed;

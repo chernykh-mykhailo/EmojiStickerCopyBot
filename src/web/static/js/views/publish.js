@@ -3,6 +3,7 @@ import { api } from '../core/api.js';
 import { chips } from '../core/controls.js';
 import { h } from '../core/dom.js';
 import { splitEmojis } from '../core/emojis.js';
+import { packIcon } from '../core/pack-icon.js';
 import { keepOpen, t, tg } from '../core/telegram.js';
 import { closeSheet, guard, openSheet, setSheetBusy } from '../core/ui.js';
 import { uploadSticker } from '../render/export.js';
@@ -80,7 +81,7 @@ export async function openPublishSheet(scenes) {
   openSheet(
     h('h2', {}, t('Куди додати', 'Destination')),
     chips(
-      [['custom_emoji', t('😀 Емодзі', '😀 Emoji')], ['regular', t('🖼 Стікери', '🖼 Stickers')]],
+      [['custom_emoji', t('😀 Емодзі', '😀 Emoji')], ['regular', [packIcon('regular'), t(' Стікери', ' Stickers')]]],
       form.type,
       (type) => {
         form.type = type;
