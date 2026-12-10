@@ -19,6 +19,7 @@ from utils.image import ImageProcessor
 from keyboards.media_kind import format_prompt_key, media_kind, prompt_key
 from keyboards.studio_offer import added_message, sticker_ids
 from utils.pack_link import pack_name_from
+from utils.caption_emoji import caption_emoji
 from keyboards.inline import (
     get_bg_engine_keyboard,
     get_packs_keyboard,
@@ -418,6 +419,8 @@ async def process_item(message: types.Message, state: FSMContext, bot: Bot):
     else:
         return
 
+    emoji = caption_emoji(message.caption) or emoji
+
     proc_msg = await guest_safe_answer(message, 
         l10n.get_text(message.from_user.language_code, "processing-item")
     )
@@ -446,7 +449,9 @@ async def process_item(message: types.Message, state: FSMContext, bot: Bot):
             )
 
             before = await sticker_ids(bot, full_name)
-            await pack_service.add_sticker(message.from_user.id, full_name, input_sticker)
+            landed = await pack_service.add_sticker(
+                message.from_user.id, full_name, input_sticker
+            )
 
         # If placeholder is active, delete it
         if data.get("placeholder_active"):
@@ -467,12 +472,16 @@ async def process_item(message: types.Message, state: FSMContext, bot: Bot):
             name=full_name,
             count="?",
         )
+        if landed != full_name:
+            done_text = await next_part_text(
+                message.from_user.language_code, data.get("pack_title", full_name), landed
+            )
         done_text, done_markup = await added_message(
             bot,
             message,
             message.from_user.language_code,
             done_text,
-            full_name,
+            landed,
             sticker_type,
             before,
             note_file_id=file_id if message.video_note else None,
@@ -1042,6 +1051,8 @@ async def handle_incoming_media(message: types.Message, state: FSMContext, bot: 
         except Exception as e:
             logger.error(f"Error fetching custom emoji stickers: {e}")
 
+    emoji = caption_emoji(message.caption) or emoji
+
     await state.update_data(
         pending_file_id=file_id,
         pending_emoji=emoji,
@@ -1187,6 +1198,8 @@ async def handle_guest_mode_reply(
             "❌ " + l10n.get_text(locale, "err-generic", error="Could not extract content from the replied message.")
         )
         return
+
+    emoji = caption_emoji(replied.caption) or emoji
 
     await state.update_data(
         pending_file_id=file_id,
@@ -1593,6 +1606,18 @@ async def handle_create_new_from_copy(
     )
 
 
+async def next_part_text(locale: str, full_title: str, landed: str) -> str:
+    """Says that the pack is full and the sticker went into its continuation"""
+    part = await container.resolve(StickerRepository).get_by_name(landed)
+    return l10n.get_text(
+        locale,
+        "item-added-next-part",
+        full=html.quote(full_title),
+        title=html.quote(part.title if part else landed),
+        name=landed,
+    )
+
+
 async def add_item_to_pack(
     event: types.Message | types.CallbackQuery,
     pack_name: str,
@@ -1656,6 +1681,8 @@ async def add_item_to_pack(
         elif message.text and len(message.text) <= 2:
             emoji = message.text
 
+        emoji = caption_emoji(message.caption) or emoji
+
     if not file_id and not (message and message.text and len(message.text) <= 2):
         return
 
@@ -1710,7 +1737,9 @@ async def add_item_to_pack(
                 )
                 before = await sticker_ids(bot, pack_name)
                 # Use creator_id of the pack so Telegram API never receives negative group chat ID
-                await pack_service.add_sticker(pack_info.creator_id, pack_name, input_sticker)
+                landed = await pack_service.add_sticker(
+                    pack_info.creator_id, pack_name, input_sticker
+                )
 
             msg_text = l10n.get_text(
                 locale,
@@ -1719,12 +1748,14 @@ async def add_item_to_pack(
                 name=pack_name,
                 count=pack_info.sticker_count + 1,
             )
+            if landed != pack_name:
+                msg_text = await next_part_text(locale, pack_info.title, landed)
             msg_text, open_markup = await added_message(
                 bot,
                 message,
                 locale,
                 msg_text,
-                pack_name,
+                landed,
                 pack_info.set_type,
                 before,
                 note_file_id=file_id if round_video else None,

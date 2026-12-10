@@ -31,6 +31,8 @@ prompt-media = Пак <b>"{$title}"</b> створено!
 err-invalid-name = ❌ Некоректна коротка назва. Використовуй лише латиницю та цифри.
 err-name-exists = ❌ Назва <code>{$name}</code> вже зайнята. Обери іншу.
 err-generic = ❌ Сталася помилка: {$error}
+item-added-next-part = 📚 Пак <b>{$full}</b> уже повний, тож стікер пішов у продовження: <a href="https://t.me/addstickers/{$name}">{$title}</a>
+msg-pack-continued = 📚 Усе не влізло в один пак, решта тут: <a href="{ $link }">{ $title }</a>
 processing-item = ⏳ Обробка...
 item-added = ✅ Додано до <a href="https://t.me/addstickers/{$name}">{$title}</a>! Всього стікерів: {$count}
 copy-started = ⏳ Клонування паку "{$title}" розпочато!

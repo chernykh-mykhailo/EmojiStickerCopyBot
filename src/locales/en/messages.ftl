@@ -30,6 +30,8 @@ prompt-media = Pack <b>"{$title}"</b> created!
 err-invalid-name = ❌ Invalid short name. Use only latin characters and numbers.
 err-name-exists = ❌ Name <code>{$name}</code> is already taken. Choose another one.
 err-generic = ❌ An error occurred: {$error}
+item-added-next-part = 📚 The pack <b>{$full}</b> is full, so the sticker went into the next one: <a href="https://t.me/addstickers/{$name}">{$title}</a>
+msg-pack-continued = 📚 Not everything fit into one pack, the rest is here: <a href="{ $link }">{ $title }</a>
 processing-item = ⏳ Processing...
 item-added = ✅ Added to <a href="https://t.me/addstickers/{$name}">{$title}</a>! Total stickers: {$count}
 copy-started = ⏳ Cloning started for "{$title}"!

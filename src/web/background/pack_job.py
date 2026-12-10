@@ -36,6 +36,7 @@ async def publish_pack(
 ):
     added = 0
     reason = None
+    continued = {}  # parts the pack overflowed into, in order
     try:
         # Like pack copying in the chat: create with one sticker, then add the
         # rest. A huge first request could time out and leave an unknown pack.
@@ -48,7 +49,9 @@ async def publish_pack(
             await asyncio.sleep(NEW_SET_SETTLE)
         for item in job.items[added:]:
             sticker = await input_sticker(*item)
-            await packs.add_sticker(job.user_id, job.name, sticker)
+            landed = await packs.add_sticker(job.user_id, job.name, sticker)
+            if landed != job.name:
+                continued[landed] = True
             added += 1
             await asyncio.sleep(PAUSE_BETWEEN_ADDS)
     except Exception as e:
@@ -63,6 +66,16 @@ async def publish_pack(
         ok=reason is None,
     )
     await _report(bot, job, added, reason)
+    for name in continued:
+        part = await packs.sticker_repo.get_by_name(name)
+        await notify(
+            bot,
+            job.user_id,
+            job.language,
+            "msg-pack-continued",
+            title=part.title if part else job.title,
+            link=f"https://t.me/addstickers/{name}",
+        )
 
 
 async def _report(bot: Bot, job: PackJob, added: int, reason: str | None = None):
