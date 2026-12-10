@@ -36,9 +36,16 @@ if (tg?.isVersionAtLeast('7.7')) tg.disableVerticalSwipes(); // dragging must no
 const note = noteFromLink();
 open(note ? 'editor' : 'templates');
 if (note) {
-  toast(t('Завантажую кружечок…', 'Loading the video note…'));
+  const say = () => toast(t('Завантажую кружечок…', 'Loading the video note…'));
+  say();
+  const waiting = setInterval(say, 3000); // a toast hides by itself, loading may take longer
   guard(async () => {
-    await openNote(note);
+    try {
+      await openNote(note);
+    } finally {
+      clearInterval(waiting);
+    }
+    toast(t('Кружечок у редакторі', 'The video note is in the editor'));
     open('editor');
   });
 }

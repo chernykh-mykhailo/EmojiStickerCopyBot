@@ -29,6 +29,16 @@ def _can_open_studio(message: types.Message | None) -> bool:
     )
 
 
+async def sticker_ids(bot: Bot, pack_name: str) -> set[str] | None:
+    """Ask before adding a sticker, so note_done can tell which one is new"""
+    try:
+        stickers = (await bot.get_sticker_set(pack_name)).stickers
+    except Exception as e:
+        logger.warning(f"Cannot list {pack_name}: {e}")
+        return None
+    return {sticker.file_unique_id for sticker in stickers}
+
+
 async def note_done(
     bot: Bot,
     message: types.Message | None,
@@ -37,6 +47,7 @@ async def note_done(
     pack_name: str,
     pack_type: str,
     file_id: str,
+    before: set[str] | None,
 ) -> tuple[str, InlineKeyboardMarkup]:
     """The success message and its buttons, with the Studio offer where possible"""
     markup = get_open_pack_keyboard(locale, pack_name)
@@ -44,16 +55,16 @@ async def note_done(
         return text, markup
 
     params = {"note": file_id}
-    try:
-        # The sticker just added is the last one: the editor can then replace it
-        added = (await bot.get_sticker_set(pack_name)).stickers[-1]
+    after = await sticker_ids(bot, pack_name) if before is not None else None
+    added = (after or set()) - (before or set())
+    # The editor replaces this sticker, so only when there is no doubt which it is;
+    # otherwise it just offers to add the edited one
+    if len(added) == 1:
         params.update(
             pack=pack_name,
-            uid=added.file_unique_id,
+            uid=added.pop(),
             type="custom_emoji" if pack_type == "custom_emoji" else "regular",
         )
-    except Exception as e:
-        logger.warning(f"Cannot find the new sticker in {pack_name}: {e}")
 
     button = InlineKeyboardButton(
         text=l10n.get_text(locale, "btn-edit-note"),

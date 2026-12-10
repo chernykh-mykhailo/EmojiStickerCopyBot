@@ -5,6 +5,13 @@ import { t } from '../../core/telegram.js';
 import { TEMPLATES } from '../../templates/index.js';
 import { shapeThumb } from '../shape-picker.js';
 
+const thumbs = new Map(); // the panel is rebuilt often, the pictures never change
+
+function thumb(id) {
+  if (!thumbs.has(id)) thumbs.set(id, shapeThumb(id));
+  return thumbs.get(id);
+}
+
 export function shapeStrip(layer, onChange) {
   const options = [null, ...TEMPLATES.map(({ id }) => id)];
   const strip = h('div', { class: 'strip shapes' }, options.map((id) => h('button', {
@@ -14,7 +21,7 @@ export function shapeStrip(layer, onChange) {
       layer.shapeScroll = strip.scrollLeft;
       onChange(); // the sliders below depend on whether there is a shape
     },
-  }, id ? shapeThumb(id) : h('span', {}, t('Без', 'None')))));
+  }, id ? thumb(id) : h('span', {}, t('Без', 'None')))));
 
   const toggle = foldToggle(strip, t('Усі форми', 'All shapes'));
   // the panel was just rebuilt: stay where the row was

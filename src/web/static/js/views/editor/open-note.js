@@ -17,6 +17,7 @@ export async function openNote({ fileId, replacing }) {
   const source = await sheetSource(await api(`/note/${encodeURIComponent(fileId)}`, { raw: true }));
   resetEditor();
   // full size, exactly like the sticker already in the pack; the shape list is open
-  addLayer(imageLayer(source, { box: CANVAS_SIZE, folds: { crop: true } }));
+  // zoom matters only inside a shape: the circle must reach into its corners
+  addLayer(imageLayer(source, { box: CANVAS_SIZE, zoom: 120, folds: { crop: true } }));
   editor.replacing = replacing;
 }

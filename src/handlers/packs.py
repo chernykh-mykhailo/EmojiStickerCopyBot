@@ -16,7 +16,7 @@ from database.repositories.sticker_repo import StickerRepository
 from utils.l10n import l10n
 from utils.guest import guest_safe_reply, guest_safe_edit_text, guest_safe_answer
 from utils.image import ImageProcessor
-from keyboards.note_studio import note_done
+from keyboards.note_studio import note_done, sticker_ids
 from keyboards.inline import (
     get_bg_engine_keyboard,
     get_packs_keyboard,
@@ -303,6 +303,7 @@ async def finalize_pack_setup(
                     full_name,
                     sticker_type,
                     file_id,
+                    before=set(),
                 )
 
             if isinstance(event, types.CallbackQuery):
@@ -444,6 +445,7 @@ async def process_item(message: types.Message, state: FSMContext, bot: Bot):
                 file_data, emoji, sticker_format
             )
 
+            before = await sticker_ids(bot, full_name) if message.video_note else None
             await pack_service.add_sticker(message.from_user.id, full_name, input_sticker)
 
         # If placeholder is active, delete it
@@ -475,6 +477,7 @@ async def process_item(message: types.Message, state: FSMContext, bot: Bot):
                 full_name,
                 sticker_type,
                 file_id,
+                before,
             )
         await guest_safe_answer(
             message, done_text, reply_markup=done_markup, parse_mode="HTML"
@@ -1678,6 +1681,7 @@ async def add_item_to_pack(
                 input_sticker = sticker_service.create_input_sticker(
                     file_data, emoji, sticker_format
                 )
+                before = await sticker_ids(bot, pack_name) if round_video else None
                 # Use creator_id of the pack so Telegram API never receives negative group chat ID
                 await pack_service.add_sticker(pack_info.creator_id, pack_name, input_sticker)
 
@@ -1698,6 +1702,7 @@ async def add_item_to_pack(
                     pack_name,
                     pack_info.set_type,
                     file_id,
+                    before,
                 )
             if is_callback:
                 if isinstance(event, types.CallbackQuery):

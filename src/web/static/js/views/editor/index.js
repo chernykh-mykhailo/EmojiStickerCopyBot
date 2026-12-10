@@ -15,7 +15,15 @@ async function replaceSticker() {
   const { packName, uid, type } = editor.replacing;
   toast(t('Зберігаю…', 'Saving…'));
   const asset = await uploadSticker(editor.scene, type);
-  await api(`/packs/${packName}/stickers/${uid}`, { method: 'PATCH', json: { asset } });
+  try {
+    await api(`/packs/${packName}/stickers/${uid}`, { method: 'PATCH', json: { asset } });
+  } catch (error) {
+    if (error.message !== 'Sticker not found') throw error;
+    // replaced or deleted since the editor was opened: the work can still be added
+    editor.replacing = null;
+    toast(t('Того стікера вже нема в паку. Натисни «Додати в пак»', 'That sticker is gone. Tap “Add to a pack”'), true);
+    return;
+  }
   resetEditor();
   toast(t('Стікер оновлено', 'Sticker updated'));
 }
