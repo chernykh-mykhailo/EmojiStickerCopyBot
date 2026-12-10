@@ -1,6 +1,6 @@
 msg-start = Hi! 👋 I make stickers and emoji out of photos, videos, GIFs and video notes, and I copy other packs too.
 
-    🎨 /studio — templates, letters, editor and banners in one app.
+    <blockquote>🎨 /studio — templates, letters, editor and banners in one app.</blockquote>
 
     <b>Just send me a sticker, an emoji or a pack link</b> 👇
 err-pack-link = 😕 I couldn't open this pack. Check the link.
