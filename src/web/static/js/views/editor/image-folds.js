@@ -2,8 +2,8 @@
 import { colorInput, slider } from '../../core/controls.js';
 import { h } from '../../core/dom.js';
 import { t } from '../../core/telegram.js';
-import { openShapePicker } from '../shape-picker.js';
 import { keyControls } from './cutout-controls.js';
+import { shapeStrip } from './shape-strip.js';
 
 /** A <details> that remembers on the layer whether it is open, because the panel is rebuilt on changes */
 function fold(layer, key, title, children) {
@@ -16,12 +16,7 @@ function fold(layer, key, title, children) {
 }
 
 const cropControls = (layer, onChange) => [
-  h('div', { class: 'row' },
-    h('button', {
-      onclick: () => openShapePicker((id) => { layer.crop = id; layer.folds.crop = true; onChange(); }),
-    }, layer.crop ? t('✂️ Інша форма', '✂️ Another shape') : t('✂️ Обрати форму', '✂️ Pick a shape')),
-    layer.crop ? h('button', { onclick: () => { layer.crop = null; onChange(); } }, t('Без обрізання', 'No crop')) : null,
-  ),
+  ...shapeStrip(layer, onChange),
   ...(layer.crop ? [
     slider(t('Масштаб фото', 'Photo zoom'), 100, 400, layer.zoom, (v) => (layer.zoom = v), 100),
     slider(t('Зсув ←→', 'Shift ←→'), -50, 50, layer.shiftX, (v) => (layer.shiftX = v), 0),

@@ -25,7 +25,11 @@ export async function loadSource(blob) {
 async function decodeAnimation(blob) {
   const form = new FormData();
   form.append('file', blob, 'source');
-  const response = await api('/decode', { method: 'POST', form, raw: true });
+  return sheetSource(await api('/decode', { method: 'POST', form, raw: true }));
+}
+
+/** The server's answer with a sprite sheet -> source */
+export async function sheetSource(response) {
   const frames = +response.headers.get('X-Frames');
   const fps = +response.headers.get('X-Fps');
   const img = await loadImage(await response.blob());

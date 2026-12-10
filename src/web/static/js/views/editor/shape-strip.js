@@ -1,0 +1,23 @@
+// One row of shapes right above the sliders: tap and the preview changes at once
+import { h } from '../../core/dom.js';
+import { foldToggle } from '../../core/strip.js';
+import { t } from '../../core/telegram.js';
+import { TEMPLATES } from '../../templates/index.js';
+import { shapeThumb } from '../shape-picker.js';
+
+export function shapeStrip(layer, onChange) {
+  const options = [null, ...TEMPLATES.map(({ id }) => id)];
+  const strip = h('div', { class: 'strip shapes' }, options.map((id) => h('button', {
+    class: layer.crop === id ? 'tile on' : 'tile',
+    onclick: () => {
+      layer.crop = id;
+      layer.shapeScroll = strip.scrollLeft;
+      onChange(); // the sliders below depend on whether there is a shape
+    },
+  }, id ? shapeThumb(id) : h('span', {}, t('Без', 'None')))));
+
+  const toggle = foldToggle(strip, t('Усі форми', 'All shapes'));
+  // the panel was just rebuilt: stay where the row was
+  requestAnimationFrame(() => (strip.scrollLeft = layer.shapeScroll || 0));
+  return [strip, h('div', { class: 'row' }, toggle)];
+}

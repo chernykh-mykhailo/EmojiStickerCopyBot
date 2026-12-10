@@ -1,8 +1,10 @@
 // Entry point: Telegram setup and tab switching
 import { h } from './core/dom.js';
 import { t, tg } from './core/telegram.js';
+import { guard, toast } from './core/ui.js';
 import { bannerView } from './views/banner/index.js';
 import { editorView } from './views/editor/index.js';
+import { noteFromLink, openNote } from './views/editor/open-note.js';
 import { lettersView } from './views/letters/index.js';
 import { packsView } from './views/packs/index.js';
 import { templatesView } from './views/templates.js';
@@ -31,4 +33,12 @@ tg?.ready();
 tg?.expand();
 if (tg?.isVersionAtLeast('7.7')) tg.disableVerticalSwipes(); // dragging must not close the app
 
-open('templates');
+const note = noteFromLink();
+open(note ? 'editor' : 'templates');
+if (note) {
+  toast(t('Завантажую кружечок…', 'Loading the video note…'));
+  guard(async () => {
+    await openNote(note);
+    open('editor');
+  });
+}

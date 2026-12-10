@@ -9,17 +9,19 @@ import { TEMPLATES } from '../templates/index.js';
 
 const THUMB = 96;
 
+export function shapeThumb(id) {
+  const canvas = createCanvas(THUMB, THUMB);
+  renderScene(canvas.getContext('2d'), createScene([shapeLayer(id)]), 0, THUMB);
+  return canvas;
+}
+
 export function openShapePicker(onPick) {
-  const grid = h('div', { class: 'grid' }, TEMPLATES.map(({ id }) => {
-    const canvas = createCanvas(THUMB, THUMB);
-    renderScene(canvas.getContext('2d'), createScene([shapeLayer(id)]), 0, THUMB);
-    return h('button', {
-      class: 'tile',
-      onclick: () => {
-        closeSheet();
-        onPick(id);
-      },
-    }, canvas);
-  }));
+  const grid = h('div', { class: 'grid' }, TEMPLATES.map(({ id }) => h('button', {
+    class: 'tile',
+    onclick: () => {
+      closeSheet();
+      onPick(id);
+    },
+  }, shapeThumb(id))));
   openSheet(h('h2', {}, t('Фігура', 'Shape')), grid);
 }

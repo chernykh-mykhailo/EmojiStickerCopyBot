@@ -1,5 +1,6 @@
 """Telegram video note ("circle") -> round video sticker with a transparent background"""
 
+import io
 import os
 import tempfile
 
@@ -21,6 +22,21 @@ def _circle_mask(side: int) -> Image.Image:
     mask = Image.new("L", (big, big), 0)
     ImageDraw.Draw(mask).ellipse((inset, inset, big - inset - 1, big - inset - 1), fill=255)
     return mask.resize((side, side), Image.LANCZOS)
+
+
+def round_sheet(png: bytes, frames: int) -> bytes:
+    """Makes the corners of every frame of a vertical sprite sheet transparent"""
+    sheet = Image.open(io.BytesIO(png)).convert("RGBA")
+    side = sheet.width
+    height = sheet.height // frames
+    mask = _circle_mask(side).resize((side, height), Image.LANCZOS)
+    alpha = Image.new("L", sheet.size, 0)
+    for index in range(frames):
+        alpha.paste(mask, (0, height * index))
+    sheet.putalpha(alpha)
+    out = io.BytesIO()
+    sheet.save(out, format="PNG")
+    return out.getvalue()
 
 
 def round_sticker(data: bytes, sticker_type: str) -> bytes:

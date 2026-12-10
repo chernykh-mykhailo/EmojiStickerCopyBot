@@ -16,6 +16,7 @@ from database.repositories.sticker_repo import StickerRepository
 from utils.l10n import l10n
 from utils.guest import guest_safe_reply, guest_safe_edit_text, guest_safe_answer
 from utils.image import ImageProcessor
+from keyboards.note_studio import note_done
 from keyboards.inline import (
     get_bg_engine_keyboard,
     get_packs_keyboard,
@@ -289,29 +290,28 @@ async def finalize_pack_setup(
                     sticker_type=sticker_type,
                 )
 
+            done_text = l10n.get_text(
+                user.language_code, "create-success", title=title, name=full_name
+            )
+            done_markup = get_open_pack_keyboard(user.language_code, full_name)
+            if data.get("pending_round"):
+                done_text, done_markup = await note_done(
+                    bot,
+                    reply_to,
+                    user.language_code,
+                    done_text,
+                    full_name,
+                    sticker_type,
+                    file_id,
+                )
+
             if isinstance(event, types.CallbackQuery):
                 await guest_safe_edit_text(
-                    event,
-                    l10n.get_text(
-                        user.language_code,
-                        "create-success",
-                        title=title,
-                        name=full_name,
-                    ),
-                    reply_markup=get_open_pack_keyboard(user.language_code, full_name),
-                    parse_mode="HTML",
+                    event, done_text, reply_markup=done_markup, parse_mode="HTML"
                 )
             else:
                 await guest_safe_reply(
-                    event,
-                    l10n.get_text(
-                        user.language_code,
-                        "create-success",
-                        title=title,
-                        name=full_name,
-                    ),
-                    reply_markup=get_open_pack_keyboard(user.language_code, full_name),
-                    parse_mode="HTML",
+                    event, done_text, reply_markup=done_markup, parse_mode="HTML"
                 )
             await state.clear()
         else:
@@ -458,16 +458,26 @@ async def process_item(message: types.Message, state: FSMContext, bot: Bot):
                 logger.warning(f"Failed to delete placeholder: {e}")
 
         await proc_msg.delete()
-        await guest_safe_answer(
-            message,
-            l10n.get_text(
+        done_text = l10n.get_text(
+            message.from_user.language_code,
+            "item-added",
+            title=data.get("pack_title", full_name),
+            name=full_name,
+            count="?",
+        )
+        done_markup = None
+        if message.video_note:
+            done_text, done_markup = await note_done(
+                bot,
+                message,
                 message.from_user.language_code,
-                "item-added",
-                title=data.get("pack_title", full_name),
-                name=full_name,
-                count="?",
-            ),
-            parse_mode="HTML",
+                done_text,
+                full_name,
+                sticker_type,
+                file_id,
+            )
+        await guest_safe_answer(
+            message, done_text, reply_markup=done_markup, parse_mode="HTML"
         )
     except Exception as e:
         logger.exception(f"Error processing item: {e}")
@@ -1679,6 +1689,16 @@ async def add_item_to_pack(
                 count=pack_info.sticker_count + 1,
             )
             open_markup = get_open_pack_keyboard(locale, pack_name)
+            if round_video:
+                msg_text, open_markup = await note_done(
+                    bot,
+                    message,
+                    locale,
+                    msg_text,
+                    pack_name,
+                    pack_info.set_type,
+                    file_id,
+                )
             if is_callback:
                 if isinstance(event, types.CallbackQuery):
                     await guest_safe_edit_text(
