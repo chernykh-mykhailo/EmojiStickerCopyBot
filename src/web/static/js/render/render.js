@@ -1,4 +1,5 @@
 import { createCanvas } from '../core/media.js';
+import { drawBackdrop } from './backdrop.js';
 import { drawLayer } from './layers.js';
 import { applyLooks, hasLooks } from './looks.js';
 import { drawWithMotion } from './motion.js';
@@ -29,4 +30,5 @@ export function renderScene(ctx, scene, time, size) {
   const image = applyLooks(compose(scene, time), scene);
   ctx.clearRect(0, 0, size, size);
   drawWithMotion(ctx, image, size, scene.motion, phase, scene.intensity / 100);
+  drawBackdrop(ctx, scene, size);
 }

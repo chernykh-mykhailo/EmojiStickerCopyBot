@@ -1,8 +1,9 @@
 // Folded sections of a picture layer: background removal and cropping to a shape
-import { colorInput, slider } from '../../core/controls.js';
+import { slider } from '../../core/controls.js';
 import { h } from '../../core/dom.js';
 import { t } from '../../core/telegram.js';
 import { keyControls } from './cutout-controls.js';
+import { frameControls } from './frame-controls.js';
 import { shapeStrip } from './shape-strip.js';
 
 /** A <details> that remembers on the layer whether it is open, because the panel is rebuilt on changes */
@@ -21,16 +22,12 @@ const cropControls = (layer, onChange) => [
     slider(t('Масштаб фото', 'Photo zoom'), 100, 400, layer.zoom, (v) => (layer.zoom = v), 100),
     slider(t('Зсув ←→', 'Shift ←→'), -50, 50, layer.shiftX, (v) => (layer.shiftX = v), 0),
     slider(t('Зсув ↑↓', 'Shift ↑↓'), -50, 50, layer.shiftY, (v) => (layer.shiftY = v), 0),
-    h('div', { class: 'row' },
-      h('button', { class: layer.frame ? 'on' : '', onclick: () => { layer.frame = !layer.frame; onChange(); } },
-        t('🖼 Рамка', '🖼 Frame')),
-      layer.frame ? colorInput(layer.frameColor, (v) => (layer.frameColor = v)) : null,
-    ),
+    ...frameControls(layer, onChange),
   ] : []),
 ];
 
 export const imageFolds = (layer, onChange) => [
   h('div', { class: 'folds' },
-    fold(layer, 'bg', t('🧽 Фон', '🧽 Background'), keyControls(layer, onChange)),
-    fold(layer, 'crop', t('✂️ Форма', '✂️ Shape'), cropControls(layer, onChange))),
+    fold(layer, 'bg', t('🧽 Прибрати фон фото', '🧽 Remove photo background'), keyControls(layer, onChange)),
+    fold(layer, 'crop', t('✂️ Форма і рамка', '✂️ Shape and frame'), cropControls(layer, onChange))),
 ];

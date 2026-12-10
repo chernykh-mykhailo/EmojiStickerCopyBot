@@ -16,6 +16,7 @@ from database.repositories.sticker_repo import StickerRepository
 from utils.l10n import l10n
 from utils.guest import guest_safe_reply, guest_safe_edit_text, guest_safe_answer
 from utils.image import ImageProcessor
+from keyboards.media_kind import format_prompt_key, media_kind, prompt_key
 from keyboards.note_studio import note_done, sticker_ids
 from keyboards.inline import (
     get_bg_engine_keyboard,
@@ -1036,15 +1037,16 @@ async def handle_incoming_media(message: types.Message, state: FSMContext, bot: 
         pending_sticker_type=sticker_type,
         pending_is_emoji=is_source_emoji,
         pending_round=bool(message.video_note),
+        pending_kind=(kind := media_kind(message, file_id, is_source_emoji)),
     )
 
-    prompt = "msg-video-note" if message.video_note else "msg-what-to-do"
     await guest_safe_reply(message, 
-        l10n.get_text(message.from_user.language_code, prompt),
+        l10n.get_text(message.from_user.language_code, prompt_key(kind)),
         reply_markup=get_copy_menu(
             message.from_user.language_code,
             has_pack=bool(set_name),
             is_emoji=is_source_emoji,
+            kind=kind,
         ),
     )
 
@@ -1181,15 +1183,17 @@ async def handle_guest_mode_reply(
         pending_sticker_type=sticker_type,
         pending_is_emoji=is_source_emoji,
         pending_round=bool(replied.video_note),
+        pending_kind=(kind := media_kind(replied, file_id, is_source_emoji)),
     )
 
     await guest_safe_reply(
         message,
-        l10n.get_text(locale, "msg-video-note" if replied.video_note else "msg-what-to-do"),
+        l10n.get_text(locale, prompt_key(kind)),
         reply_markup=get_copy_menu(
             locale,
             has_pack=bool(set_name),
             is_emoji=is_source_emoji,
+            kind=kind,
         ),
     )
 
@@ -1203,9 +1207,15 @@ async def process_copy_step(callback: types.CallbackQuery, state: FSMContext, bo
     if step == "format":
         is_emoji = data.get("pending_is_emoji", False)
         await guest_safe_edit_text(callback, 
-            l10n.get_text(callback.from_user.language_code, "msg-select-format"),
+            l10n.get_text(
+                callback.from_user.language_code,
+                format_prompt_key(data.get("pending_kind")),
+            ),
             reply_markup=get_format_selection(
-                callback.from_user.language_code, sticker_type, is_emoji=is_emoji
+                callback.from_user.language_code,
+                sticker_type,
+                is_emoji=is_emoji,
+                kind=data.get("pending_kind"),
             ),
             parse_mode="HTML",
         )
@@ -1222,9 +1232,14 @@ async def process_copy_step(callback: types.CallbackQuery, state: FSMContext, bo
         set_name = data.get("pending_set_name")
         is_emoji = data.get("pending_is_emoji", False)
         await guest_safe_edit_text(callback, 
-            l10n.get_text(callback.from_user.language_code, "msg-what-to-do"),
+            l10n.get_text(
+                callback.from_user.language_code, prompt_key(data.get("pending_kind"))
+            ),
             reply_markup=get_copy_menu(
-                callback.from_user.language_code, bool(set_name), is_emoji=is_emoji
+                callback.from_user.language_code,
+                bool(set_name),
+                is_emoji=is_emoji,
+                kind=data.get("pending_kind"),
             ),
             parse_mode="HTML",
         )
@@ -1846,9 +1861,14 @@ async def process_copy_back(callback: types.CallbackQuery, state: FSMContext):
         set_name = data.get("pending_set_name")
         is_emoji = data.get("pending_is_emoji", False)
         await guest_safe_edit_text(callback, 
-            l10n.get_text(callback.from_user.language_code, "msg-what-to-do"),
+            l10n.get_text(
+                callback.from_user.language_code, prompt_key(data.get("pending_kind"))
+            ),
             reply_markup=get_copy_menu(
-                callback.from_user.language_code, bool(set_name), is_emoji=is_emoji
+                callback.from_user.language_code,
+                bool(set_name),
+                is_emoji=is_emoji,
+                kind=data.get("pending_kind"),
             ),
             parse_mode="HTML",
         )
@@ -2017,16 +2037,18 @@ async def process_select_emoji(callback: types.CallbackQuery, state: FSMContext,
             pending_sticker_type=sticker_type,
             pending_is_emoji=is_source_emoji,
             pending_round=False,
+            pending_kind="emoji",
         )
         
         locale = callback.from_user.language_code
         await guest_safe_edit_text(
             callback,
-            l10n.get_text(locale, "msg-what-to-do"),
+            l10n.get_text(locale, prompt_key("emoji")),
             reply_markup=get_copy_menu(
                 locale,
                 has_pack=bool(set_name),
                 is_emoji=is_source_emoji,
+                kind="emoji",
             ),
         )
     except Exception as e:

@@ -5,6 +5,7 @@ import { guard, toast } from '../../core/ui.js';
 import { uploadSticker } from '../../render/export.js';
 import { openPublishSheet } from '../publish.js';
 import { addPanel } from './add-panel.js';
+import { backdropPanel } from './backdrop-panel.js';
 import { effectsPanel } from './effects-panel.js';
 import { historyPanel, saveEditor } from './history.js';
 import { layerPanel } from './layer-panel.js';
@@ -65,6 +66,7 @@ export function editorView(rerender) {
     createStage(refresh),
     addPanel(refresh),
     panel,
+    backdropPanel(),
     effectsPanel(),
     save,
     h('div', { style: 'height:8px' }),

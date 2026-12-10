@@ -1,0 +1,51 @@
+// The background behind everything: nothing, a color or a gradient
+import { PALETTES, card, chips, colorInput } from '../../core/controls.js';
+import { h } from '../../core/dom.js';
+import { t } from '../../core/telegram.js';
+import { editor } from './state.js';
+
+const KINDS = [
+  ['none', t('Прозорий', 'None')],
+  ['color', t('Колір', 'Color')],
+  ['gradient', t('Градієнт', 'Gradient')],
+];
+const SHAPES = [
+  ['rounded', t('Заокруглений', 'Rounded')],
+  ['circle', t('Круг', 'Circle')],
+  ['square', t('Квадрат', 'Square')],
+];
+
+export function backdropPanel() {
+  const box = h('div');
+  const draw = () => {
+    const { scene } = editor;
+    const set = (changes) => {
+      Object.assign(scene, changes);
+      draw();
+    };
+    const swatches = PALETTES.map(([first, second]) => {
+      const button = h('button', { class: 'swatch', onclick: () => set({ bgColor: first, bgColor2: second }) });
+      button.style.background = scene.bg === 'gradient' ? `linear-gradient(135deg, ${first}, ${second})` : first;
+      return button;
+    });
+
+    box.replaceChildren(card(t('Задній фон', 'Background'),
+      chips(KINDS, scene.bg, (bg) => set({ bg })),
+      ...(scene.bg === 'none' ? [] : [
+        h('div', { class: 'chips' }, swatches),
+        h('div', { class: 'row' },
+          colorInput(scene.bgColor, (v) => (scene.bgColor = v)),
+          scene.bg === 'gradient' ? colorInput(scene.bgColor2, (v) => (scene.bgColor2 = v)) : null,
+          h('span', { class: 'muted' }, t('свій колір', 'your color')),
+        ),
+        chips(SHAPES, scene.bgShape, (bgShape) => (scene.bgShape = bgShape)),
+        h('span', { class: 'muted' }, t(
+          'Щоб фон було краще видно, зменш «Розмір» картинки або вибери їй форму.',
+          'To see more of it, make the picture smaller or give it a shape.',
+        )),
+      ]),
+    ));
+  };
+  draw();
+  return box;
+}

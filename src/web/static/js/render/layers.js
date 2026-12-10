@@ -1,6 +1,7 @@
 // Drawing of single layers and their bounds (used for dragging)
 import { createCanvas, drawSource } from '../core/media.js';
 import { findTemplate } from '../templates/index.js';
+import { frameImage } from './frame.js';
 import { CANVAS_SIZE, shapeLayer } from './scene.js';
 import { drawFittedText, drawText, measureText } from './text.js';
 
@@ -42,7 +43,7 @@ function drawCropped(ctx, layer, time, side) {
   const template = findTemplate(layer.crop);
   const base = { ...shapeLayer(layer.crop), photo: layer.source, zoom: layer.zoom, shiftX: layer.shiftX, shiftY: layer.shiftY };
   const art = photoInShape(template, base, time);
-  if (layer.frame) template.draw(art.getContext('2d'), { ...base, text: '', fill: 'rgba(0,0,0,0)', line: layer.frameColor });
+  if (layer.frame) art.getContext('2d').drawImage(frameImage(layer), 0, 0);
   ctx.drawImage(art, -side / 2, -side / 2, side, side);
 }
 

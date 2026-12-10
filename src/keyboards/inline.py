@@ -1,6 +1,7 @@
 from aiogram.types import WebAppInfo
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 from core.config import config
+from keyboards.media_kind import add_button_key, format_button_keys
 from utils.l10n import l10n
 
 
@@ -66,9 +67,11 @@ def get_done_keyboard(locale: str):
     return builder.as_markup()
 
 
-def get_copy_menu(locale: str, has_pack: bool = True, is_emoji: bool = False):
+def get_copy_menu(
+    locale: str, has_pack: bool = True, is_emoji: bool = False, kind: str | None = None
+):
     builder = InlineKeyboardBuilder()
-    btn_text_key = "btn-copy-one-emoji" if is_emoji else "btn-copy-one"
+    btn_text_key = add_button_key(kind or ("emoji" if is_emoji else None))
     builder.button(
         text=l10n.get_text(locale, btn_text_key), callback_data="copy_step:format"
     )
@@ -88,7 +91,12 @@ def get_copy_menu(locale: str, has_pack: bool = True, is_emoji: bool = False):
     return builder.as_markup()
 
 
-def get_format_selection(locale: str, sticker_type: str = "static", is_emoji: bool = False):
+def get_format_selection(
+    locale: str,
+    sticker_type: str = "static",
+    is_emoji: bool = False,
+    kind: str | None = None,
+):
     builder = InlineKeyboardBuilder()
 
     if sticker_type == "static":
@@ -101,18 +109,18 @@ def get_format_selection(locale: str, sticker_type: str = "static", is_emoji: bo
         orig_callback = "copy_fmt:custom_emoji_video" if is_emoji else "copy_fmt:video"
         alt_callback = "copy_fmt:video" if is_emoji else "copy_fmt:custom_emoji_video"
 
-    alt_text_key = "btn-fmt-sticker" if is_emoji else "btn-fmt-emoji"
+    main_key, alt_key, nobg_key = format_button_keys(kind, is_emoji)
 
     builder.button(
-        text=l10n.get_text(locale, "btn-fmt-original"),
+        text=l10n.get_text(locale, main_key),
         callback_data=orig_callback,
     )
     builder.button(
-        text=l10n.get_text(locale, alt_text_key),
+        text=l10n.get_text(locale, alt_key),
         callback_data=alt_callback,
     )
     builder.button(
-        text=l10n.get_text(locale, "btn-fmt-emoji-nobg"),
+        text=l10n.get_text(locale, nobg_key),
         callback_data="copy_fmt:emoji_nobg",
     )
 
