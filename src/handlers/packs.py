@@ -17,7 +17,7 @@ from utils.l10n import l10n
 from utils.guest import guest_safe_reply, guest_safe_edit_text, guest_safe_answer
 from utils.image import ImageProcessor
 from keyboards.media_kind import format_prompt_key, media_kind, prompt_key
-from keyboards.note_studio import note_done, sticker_ids
+from keyboards.studio_offer import added_message, sticker_ids
 from keyboards.inline import (
     get_bg_engine_keyboard,
     get_packs_keyboard,
@@ -294,18 +294,16 @@ async def finalize_pack_setup(
             done_text = l10n.get_text(
                 user.language_code, "create-success", title=title, name=full_name
             )
-            done_markup = get_open_pack_keyboard(user.language_code, full_name)
-            if data.get("pending_round"):
-                done_text, done_markup = await note_done(
-                    bot,
-                    reply_to,
-                    user.language_code,
-                    done_text,
-                    full_name,
-                    sticker_type,
-                    file_id,
-                    before=set(),
-                )
+            done_text, done_markup = await added_message(
+                bot,
+                reply_to,
+                user.language_code,
+                done_text,
+                full_name,
+                sticker_type,
+                before=set(),
+                note_file_id=file_id if data.get("pending_round") else None,
+            )
 
             if isinstance(event, types.CallbackQuery):
                 await guest_safe_edit_text(
@@ -446,7 +444,7 @@ async def process_item(message: types.Message, state: FSMContext, bot: Bot):
                 file_data, emoji, sticker_format
             )
 
-            before = await sticker_ids(bot, full_name) if message.video_note else None
+            before = await sticker_ids(bot, full_name)
             await pack_service.add_sticker(message.from_user.id, full_name, input_sticker)
 
         # If placeholder is active, delete it
@@ -468,18 +466,16 @@ async def process_item(message: types.Message, state: FSMContext, bot: Bot):
             name=full_name,
             count="?",
         )
-        done_markup = None
-        if message.video_note:
-            done_text, done_markup = await note_done(
-                bot,
-                message,
-                message.from_user.language_code,
-                done_text,
-                full_name,
-                sticker_type,
-                file_id,
-                before,
-            )
+        done_text, done_markup = await added_message(
+            bot,
+            message,
+            message.from_user.language_code,
+            done_text,
+            full_name,
+            sticker_type,
+            before,
+            note_file_id=file_id if message.video_note else None,
+        )
         await guest_safe_answer(
             message, done_text, reply_markup=done_markup, parse_mode="HTML"
         )
@@ -1696,7 +1692,7 @@ async def add_item_to_pack(
                 input_sticker = sticker_service.create_input_sticker(
                     file_data, emoji, sticker_format
                 )
-                before = await sticker_ids(bot, pack_name) if round_video else None
+                before = await sticker_ids(bot, pack_name)
                 # Use creator_id of the pack so Telegram API never receives negative group chat ID
                 await pack_service.add_sticker(pack_info.creator_id, pack_name, input_sticker)
 
@@ -1707,18 +1703,16 @@ async def add_item_to_pack(
                 name=pack_name,
                 count=pack_info.sticker_count + 1,
             )
-            open_markup = get_open_pack_keyboard(locale, pack_name)
-            if round_video:
-                msg_text, open_markup = await note_done(
-                    bot,
-                    message,
-                    locale,
-                    msg_text,
-                    pack_name,
-                    pack_info.set_type,
-                    file_id,
-                    before,
-                )
+            msg_text, open_markup = await added_message(
+                bot,
+                message,
+                locale,
+                msg_text,
+                pack_name,
+                pack_info.set_type,
+                before,
+                note_file_id=file_id if round_video else None,
+            )
             if is_callback:
                 if isinstance(event, types.CallbackQuery):
                     await guest_safe_edit_text(

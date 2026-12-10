@@ -1,11 +1,10 @@
 // Actions on one sticker of a pack
-import { api, telegramFile } from '../../core/api.js';
+import { api } from '../../core/api.js';
 import { h } from '../../core/dom.js';
 import { splitEmojis } from '../../core/emojis.js';
-import { loadSource, withType } from '../../core/media.js';
 import { askConfirm, t } from '../../core/telegram.js';
 import { closeSheet, guard, openSheet, toast } from '../../core/ui.js';
-import { editSticker } from '../editor/state.js';
+import { openPackSticker } from '../editor/open-pack-sticker.js';
 
 export function openStickerSheet(pack, index, { reload, openEditor }) {
   const sticker = pack.stickers[index];
@@ -22,12 +21,10 @@ export function openStickerSheet(pack, index, { reload, openEditor }) {
 
   const edit = () => guard(async () => {
     toast(t('Відкриваю…', 'Opening…'));
-    const isTgs = sticker.format === 'animated';
-    const blob = await telegramFile(isTgs ? sticker.thumb_id : sticker.file_id);
-    editSticker(await loadSource(await withType(blob)), { packName: pack.name, uid: sticker.uid, type: pack.type });
+    const note = await openPackSticker(pack, sticker);
     closeSheet();
     openEditor();
-    if (isTgs) toast(t('Векторна анімація відкрита як картинка', 'Vector animation opened as a still'));
+    if (note) toast(note);
   });
 
   openSheet(

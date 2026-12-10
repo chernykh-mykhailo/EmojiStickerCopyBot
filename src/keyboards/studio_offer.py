@@ -1,4 +1,4 @@
-"""The "edit in Studio" button under a sticker made from a video note"""
+"""The "edit in Studio" button under a freshly added sticker"""
 
 import logging
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
@@ -30,7 +30,7 @@ def _can_open_studio(message: types.Message | None) -> bool:
 
 
 async def sticker_ids(bot: Bot, pack_name: str) -> set[str] | None:
-    """Ask before adding a sticker, so note_done can tell which one is new"""
+    """Ask before adding a sticker, so added_message can tell which one is new"""
     try:
         stickers = (await bot.get_sticker_set(pack_name)).stickers
     except Exception as e:
@@ -39,22 +39,23 @@ async def sticker_ids(bot: Bot, pack_name: str) -> set[str] | None:
     return {sticker.file_unique_id for sticker in stickers}
 
 
-async def note_done(
+async def added_message(
     bot: Bot,
     message: types.Message | None,
     locale: str,
     text: str,
     pack_name: str,
     pack_type: str,
-    file_id: str,
     before: set[str] | None,
+    note_file_id: str | None = None,
 ) -> tuple[str, InlineKeyboardMarkup]:
     """The success message and its buttons, with the Studio offer where possible"""
     markup = get_open_pack_keyboard(locale, pack_name)
     if not _can_open_studio(message):
         return text, markup
 
-    params = {"note": file_id}
+    # A video note is edited from the original, which still has the whole picture
+    params = {"note": note_file_id} if note_file_id else {}
     after = await sticker_ids(bot, pack_name) if before is not None else None
     added = (after or set()) - (before or set())
     # The editor replaces this sticker, so only when there is no doubt which it is;
@@ -65,12 +66,13 @@ async def note_done(
             uid=added.pop(),
             type="custom_emoji" if pack_type == "custom_emoji" else "regular",
         )
+    if not params:
+        return text, markup
 
     button = InlineKeyboardButton(
         text=l10n.get_text(locale, "btn-edit-note"),
         web_app=WebAppInfo(url=_editor_url(params)),
     )
-    return (
-        f"{text}\n\n{l10n.get_text(locale, 'msg-edit-note')}",
-        InlineKeyboardMarkup(inline_keyboard=[[button], *markup.inline_keyboard]),
-    )
+    if note_file_id:  # not obvious that a video note can be edited, so say it
+        text = f"{text}\n\n{l10n.get_text(locale, 'msg-edit-note')}"
+    return text, InlineKeyboardMarkup(inline_keyboard=[[button], *markup.inline_keyboard])

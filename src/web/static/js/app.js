@@ -4,7 +4,7 @@ import { t, tg } from './core/telegram.js';
 import { guard, toast } from './core/ui.js';
 import { bannerView } from './views/banner/index.js';
 import { editorView } from './views/editor/index.js';
-import { noteFromLink, openNote } from './views/editor/open-note.js';
+import { openFromLink } from './views/editor/open-link.js';
 import { lettersView } from './views/letters/index.js';
 import { packsView } from './views/packs/index.js';
 import { templatesView } from './views/templates.js';
@@ -33,19 +33,20 @@ tg?.ready();
 tg?.expand();
 if (tg?.isVersionAtLeast('7.7')) tg.disableVerticalSwipes(); // dragging must not close the app
 
-const note = noteFromLink();
-open(note ? 'editor' : 'templates');
-if (note) {
-  const say = () => toast(t('Завантажую кружечок…', 'Loading the video note…'));
+const fromLink = openFromLink();
+open(fromLink ? 'editor' : 'templates');
+if (fromLink) {
+  const say = () => toast(t('Відкриваю в редакторі…', 'Opening in the editor…'));
   say();
   const waiting = setInterval(say, 3000); // a toast hides by itself, loading may take longer
   guard(async () => {
+    let done;
     try {
-      await openNote(note);
+      done = await fromLink;
     } finally {
       clearInterval(waiting);
     }
-    toast(t('Кружечок у редакторі', 'The video note is in the editor'));
+    toast(done);
     open('editor');
   });
 }
