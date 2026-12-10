@@ -12,7 +12,7 @@ import { templateSource } from './items-panel.js';
 const MAX_SAVED = 12;
 const THUMB_WIDTH = 320;
 const SETTINGS = [
-  'size', 'itemSize', 'gap', 'scroll', 'speed', 'motion', 'title', 'font',
+  'size', 'customWidth', 'customHeight', 'itemSize', 'gap', 'scroll', 'speed', 'motion', 'title', 'font',
   'titleColor', 'titleSize', 'format',
 ];
 

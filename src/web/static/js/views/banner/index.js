@@ -4,6 +4,7 @@ import { card, chips } from '../../core/controls.js';
 import { h } from '../../core/dom.js';
 import { keepOpen, t } from '../../core/telegram.js';
 import { guard, toast } from '../../core/ui.js';
+import { customSize } from './custom-size.js';
 import { drawBanner } from './draw.js';
 import { historyPanel, saveBanner } from './history.js';
 import { itemsPanel } from './items-panel.js';
@@ -41,6 +42,12 @@ export function bannerView(reload) {
     channel: t('Шапка', 'Header'), wide: t('Широкий', 'Wide'),
     post: t('Пост', 'Post'), square: t('Квадрат', 'Square'),
   };
+  const custom = customSize(preview.resize);
+  custom.hidden = banner.size !== 'custom';
+  const sizes = [
+    ...SIZES.map(([id, w, height]) => [id, `${labels[id]} ${w}×${height}`]),
+    ['custom', t('✏️ Свій', '✏️ Custom')],
+  ];
 
   const progress = h('progress', { max: 1, value: 0, hidden: true });
   const send = h('button', {
@@ -64,10 +71,12 @@ export function bannerView(reload) {
   return [
     h('h1', {}, t('Банер', 'Banner')),
     historyPanel(reload),
-    chips(SIZES.map(([id, w, height]) => [id, `${labels[id]} ${w}×${height}`]), banner.size, (v) => {
+    chips(sizes, banner.size, (v) => {
       banner.size = v;
+      custom.hidden = v !== 'custom';
       preview.resize();
     }),
+    custom,
     h('div', { style: 'height:10px' }),
     preview.element,
     items,
