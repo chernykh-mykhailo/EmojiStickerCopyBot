@@ -1,4 +1,4 @@
-// The background behind everything: nothing, a color or a gradient
+// The background behind everything: nothing, the blurred picture, a color or a gradient
 import { PALETTES, card, chips, colorInput, slider } from '../../core/controls.js';
 import { h } from '../../core/dom.js';
 import { t } from '../../core/telegram.js';
@@ -6,6 +6,7 @@ import { editor } from './state.js';
 
 const KINDS = [
   ['none', t('Прозорий', 'None')],
+  ['picture', t('✨ Під картинку', '✨ From the picture')],
   ['color', t('Колір', 'Color')],
   ['gradient', t('Градієнт', 'Gradient')],
 ];
@@ -32,12 +33,14 @@ export function backdropPanel() {
     box.replaceChildren(card(t('Задній фон', 'Background'),
       chips(KINDS, scene.bg, (bg) => set({ bg })),
       ...(scene.bg === 'none' ? [] : [
-        h('div', { class: 'chips' }, swatches),
-        h('div', { class: 'row' },
-          colorInput(scene.bgColor, (v) => (scene.bgColor = v)),
-          scene.bg === 'gradient' ? colorInput(scene.bgColor2, (v) => (scene.bgColor2 = v)) : null,
-          h('span', { class: 'muted' }, t('свій колір', 'your color')),
-        ),
+        ...(scene.bg === 'picture' ? [] : [
+          h('div', { class: 'chips' }, swatches),
+          h('div', { class: 'row' },
+            colorInput(scene.bgColor, (v) => (scene.bgColor = v)),
+            scene.bg === 'gradient' ? colorInput(scene.bgColor2, (v) => (scene.bgColor2 = v)) : null,
+            h('span', { class: 'muted' }, t('свій колір', 'your color')),
+          ),
+        ]),
         chips(SHAPES, scene.bgShape, (bgShape) => (scene.bgShape = bgShape)),
         slider(t('Розмір фону', 'Background size'), 40, 100, scene.bgSize, (v) => (scene.bgSize = v), 100),
         h('span', { class: 'muted' }, t(

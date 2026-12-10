@@ -30,5 +30,5 @@ export function renderScene(ctx, scene, time, size) {
   const image = applyLooks(compose(scene, time), scene);
   ctx.clearRect(0, 0, size, size);
   drawWithMotion(ctx, image, size, scene.motion, phase, scene.intensity / 100);
-  drawBackdrop(ctx, scene, size);
+  drawBackdrop(ctx, scene, time, size);
 }

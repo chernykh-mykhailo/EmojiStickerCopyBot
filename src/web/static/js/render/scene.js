@@ -16,7 +16,7 @@ export const createScene = (layers = []) => ({
   glow: false,
   glowColor: '#c6f24e',
   glowSize: 36,
-  bg: 'none', // 'color' | 'gradient'
+  bg: 'none', // 'picture' | 'color' | 'gradient'
   bgColor: '#6d45f0',
   bgColor2: '#e6dcff',
   bgShape: 'rounded',
