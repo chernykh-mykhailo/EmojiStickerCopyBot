@@ -3,7 +3,7 @@ import { chips, colorInput, slider } from '../../core/controls.js';
 import { h } from '../../core/dom.js';
 import { t } from '../../core/telegram.js';
 
-const STYLES = [
+export const STYLES = [
   ['solid', t('Суцільна', 'Solid')],
   ['double', t('Подвійна', 'Double')],
   ['dashed', t('Пунктир', 'Dashed')],

@@ -4,11 +4,10 @@ import { createCanvas } from '../core/media.js';
 import { findTemplate } from '../templates/index.js';
 import { CANVAS_SIZE } from './scene.js';
 import { shapeMask } from './shape-mask.js';
+import { cutDashes, recolor } from './stroke-styles.js';
 
 const DIRECTIONS = 32;
 const PAD = 64; // room around the canvas, for shapes that almost touch its edge
-const DASHES = 24;
-const RAINBOW = ['#ff4d4d', '#ff9f1c', '#ffe14d', '#4ade80', '#38bdf8', '#8b5cf6', '#ff4d4d'];
 
 const cache = new Map();
 const MAX_CACHED = 8; // each is a full canvas: a phone should not hold many
@@ -43,38 +42,12 @@ function doubleRing(mask, width) {
   return canvas;
 }
 
-function cutDashes(ctx) {
-  const half = CANVAS_SIZE / 2;
-  const step = (Math.PI * 2) / DASHES;
-  ctx.globalCompositeOperation = 'destination-out';
-  for (let i = 0; i < DASHES; i += 1) {
-    ctx.beginPath();
-    ctx.moveTo(half, half);
-    ctx.arc(half, half, CANVAS_SIZE, i * step, i * step + step * 0.4);
-    ctx.fill();
-  }
-}
-
-function paintOf(ctx, { frameStyle, frameColor, frameColor2 }) {
-  if (frameStyle !== 'gradient' && frameStyle !== 'rainbow') return frameColor;
-  const colors = frameStyle === 'rainbow' ? RAINBOW : [frameColor, frameColor2];
-  const half = CANVAS_SIZE / 2;
-  const round = frameStyle === 'rainbow' && ctx.createConicGradient;
-  const gradient = round
-    ? ctx.createConicGradient(0, half, half)
-    : ctx.createLinearGradient(0, 0, CANVAS_SIZE, CANVAS_SIZE);
-  colors.forEach((color, i) => gradient.addColorStop(i / (colors.length - 1), color));
-  return gradient;
-}
-
 function build(layer) {
   const mask = shapeMask(findTemplate(layer.crop), {}, layer.shapeSize, true);
   const canvas = layer.frameStyle === 'double' ? doubleRing(mask, layer.frameWidth) : ring(mask, layer.frameWidth);
   const ctx = canvas.getContext('2d');
   if (layer.frameStyle === 'dashed') cutDashes(ctx);
-  ctx.globalCompositeOperation = 'source-in';
-  ctx.fillStyle = paintOf(ctx, layer);
-  ctx.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+  recolor(ctx, layer.frameStyle, layer.frameColor, layer.frameColor2);
   return canvas;
 }
 

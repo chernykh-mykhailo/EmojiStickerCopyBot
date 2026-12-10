@@ -3,8 +3,8 @@ import { createCanvas, loadImage, toBlob } from '../../core/media.js';
 import { createScene, imageLayer, shapeLayer } from '../../render/scene.js';
 
 const SCENE_KEYS = [
-  'motion', 'intensity', 'outline', 'outlineColor', 'outlineWidth',
-  'shadow', 'shadowBlur', 'shadowOffset', 'shadowOpacity', 'glow', 'glowColor', 'glowSize', 'bg', 'bgColor', 'bgColor2', 'bgShape', 'bgSize', 'bgBlur', 'bgZoom', 'bgShade',
+  'motion', 'intensity', 'outline', 'outlineColor', 'outlineWidth', 'outlineStyle', 'outlineColor2',
+  'shadow', 'shadowBlur', 'shadowOffset', 'shadowOpacity', 'glow', 'glowColor', 'glowSize', 'glowStyle', 'glowColor2', 'bg', 'bgColor', 'bgColor2', 'bgShape', 'bgSize', 'bgBlur', 'bgZoom', 'bgShade',
 ];
 // Plain numbers, strings and flags of a layer: kept as they are
 const LAYER_KEYS = [

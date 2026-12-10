@@ -94,3 +94,6 @@ progress { width: 100%; accent-color: var(--accent); }
 
 .slider-head { display: flex; align-items: center; justify-content: space-between; }
 .slider-reset { padding: 0 10px; min-height: 26px; font-size: 15px; line-height: 1; }
+
+/* Effect switches with their settings */
+.effect { display: grid; gap: 8px; margin-top: 10px; }

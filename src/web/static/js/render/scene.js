@@ -9,6 +9,8 @@ export const createScene = (layers = []) => ({
   outline: false,
   outlineColor: '#ffffff',
   outlineWidth: 14,
+  outlineStyle: 'solid',
+  outlineColor2: '#6d45f0',
   shadow: false,
   shadowBlur: 18,
   shadowOffset: 14,
@@ -16,6 +18,8 @@ export const createScene = (layers = []) => ({
   glow: false,
   glowColor: '#c6f24e',
   glowSize: 36,
+  glowStyle: 'solid',
+  glowColor2: '#38bdf8',
   bg: 'none', // 'picture' | 'color' | 'gradient'
   bgColor: '#6d45f0',
   bgColor2: '#e6dcff',

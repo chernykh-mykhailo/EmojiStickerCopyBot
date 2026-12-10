@@ -1,16 +1,20 @@
 import { createCanvas } from '../core/media.js';
 import { drawBackdrop } from './backdrop.js';
 import { drawLayer } from './layers.js';
-import { applyLooks, hasLooks } from './looks.js';
+import { applyLooks, looksMargin } from './looks.js';
 import { drawWithMotion } from './motion.js';
 import { CANVAS_SIZE, duration } from './scene.js';
 
-const SAFE_SCALE = 0.84; // keeps room for movement and outlines
+const MOTION_MARGIN = 40;
+const PIXEL_MARGIN = 40;
+const MAX_MARGIN = 100;
 
-/** How the scene is placed on the canvas: {scale, offset} */
+/** How the scene is placed on the canvas: {scale, offset}. It shrinks only as much as is needed. */
 export function inset(scene) {
-  const scale = scene.motion !== 'none' || hasLooks(scene) ? SAFE_SCALE : 1;
-  return { scale, offset: (CANVAS_SIZE * (1 - scale)) / 2 };
+  const moving = scene.motion !== 'none' ? MOTION_MARGIN : 0;
+  const pixel = scene.pixel ? PIXEL_MARGIN : 0;
+  const offset = Math.min(MAX_MARGIN, Math.max(moving + looksMargin(scene), pixel));
+  return { scale: 1 - (offset * 2) / CANVAS_SIZE, offset };
 }
 
 function compose(scene, time) {
