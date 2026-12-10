@@ -10,8 +10,7 @@ from web.media.ffmpeg import run_ffmpeg
 from web.media.stickers import BITRATES_KBPS, MAX_VIDEO_SECONDS, STICKER_TYPES
 
 FPS = 30
-# The corners of a video note are white pixels: cut a bit inside the circle,
-# otherwise a light rim stays around it
+# Cut a bit inside the circle so a light rim around the picture does not survive
 EDGE_INSET = 0.015
 SMOOTHING = 4
 
