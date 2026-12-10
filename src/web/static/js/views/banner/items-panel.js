@@ -43,7 +43,7 @@ export function itemsPanel(onChange) {
     list,
     h('div', { class: 'row' },
       h('button', { onclick: () => guard(() => openPackPicker(add)) }, t('📦 З паку', '📦 From pack')),
-      filePicker(t('🖼 Свій файл', '🖼 Upload'), 'image/*,video/*', async (file) => add(await loadSource(file))),
+      filePicker(t('📁 Свій файл', '📁 Upload'), 'image/*,video/*', async (file) => add(await loadSource(file))),
       h('button', { onclick: () => openShapePicker((id) => add(templateSource(id))) }, t('➕ Фігура', '➕ Shape')),
     ),
     slider(t('Розмір', 'Size'), 15, 80, banner.itemSize, (v) => (banner.itemSize = v)),

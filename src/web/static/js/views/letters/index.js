@@ -10,11 +10,12 @@ import { guard } from '../../core/ui.js';
 import { MOTION_OPTIONS } from '../../render/motion.js';
 import { renderScene } from '../../render/render.js';
 import { openPublishSheet } from '../publish.js';
+import { lettersHistory, saveLetters } from './history.js';
 import { ALPHABETS, letterScene, style, TILE_COLORS } from './scene.js';
 
 const THUMB = 96;
 
-export function lettersView() {
+export function lettersView(rerender) {
   const strip = h('div', { class: 'strip letters-strip' });
   const redraw = async () => {
     const chars = ALPHABETS[style.alphabet];
@@ -54,6 +55,7 @@ export function lettersView() {
   redraw();
   return [
     h('h1', {}, t('Літери', 'Letters')),
+    lettersHistory.panel(rerender),
     addPin(h('div', { class: 'pinned' }, strip, actions), 'letters', actions),
     card(t('Абетка', 'Alphabet'), options('alphabet', [['uk', 'Українська'], ['en', 'English']])),
     card(t('Шрифт', 'Font'), chips(FONTS.map((f) => [f, f, `font-family:"${f}"`]), style.font, set('font'))),
@@ -77,7 +79,10 @@ export function lettersView() {
     h('div', { class: 'dock' },
       h('button', {
         class: 'primary wide',
-        onclick: () => guard(() => openPublishSheet(ALPHABETS[style.alphabet].map(letterScene))),
+        onclick: () => guard(async () => {
+          await saveLetters().catch(console.error); // history is a bonus, never fail the publish
+          await openPublishSheet(ALPHABETS[style.alphabet].map(letterScene));
+        }),
       }, t('Створити пак літер', 'Create letter pack'))),
   ];
 }

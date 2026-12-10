@@ -18,7 +18,7 @@ export function frameControls(layer, onChange) {
       layer.frame = !layer.frame;
       onChange();
     },
-  }, t('🖼 Рамка', '🖼 Frame'));
+  }, t('🔲 Рамка', '🔲 Frame'));
   if (!layer.frame) return [h('div', { class: 'row' }, toggle)];
 
   return [

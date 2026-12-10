@@ -10,8 +10,8 @@ import { packsView } from './views/packs/index.js';
 import { templatesView } from './views/templates.js';
 
 const TABS = [
-  { id: 'templates', icon: '🧩', label: t('Шаблони', 'Templates'), view: () => templatesView() },
-  { id: 'letters', icon: '🔤', label: t('Літери', 'Letters'), view: () => lettersView() },
+  { id: 'templates', icon: '🧩', label: t('Шаблони', 'Templates'), view: () => templatesView(() => open('templates')) },
+  { id: 'letters', icon: '🔤', label: t('Літери', 'Letters'), view: () => lettersView(() => open('letters')) },
   { id: 'editor', icon: '✨', label: t('Редактор', 'Editor'), view: () => editorView(() => open('editor')) },
   { id: 'banner', icon: '🎞', label: t('Банер', 'Banner'), view: () => bannerView(() => open('banner')) },
   { id: 'packs', icon: '📦', label: t('Паки', 'Packs'), view: () => packsView({ openEditor: () => open('editor') }) },

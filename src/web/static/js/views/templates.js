@@ -10,6 +10,7 @@ import { renderScene } from '../render/render.js';
 import { createScene, shapeLayer } from '../render/scene.js';
 import { TEMPLATES } from '../templates/index.js';
 import { openPublishSheet } from './publish.js';
+import { templatesHistory } from './templates-history.js';
 import { styleSections } from './templates-style.js';
 
 const THUMB = 128;
@@ -20,6 +21,8 @@ const state = {
   motion: 'none', selected: new Set(),
 };
 
+const history = templatesHistory(state);
+
 function sceneFor(id) {
   const { fill, line, font, logo, fillShape, motion, zoom, shiftX, shiftY } = state;
   // a picture either sits inside the shape or fills it and is cut to its outline
@@ -28,7 +31,7 @@ function sceneFor(id) {
   return { ...createScene([layer]), motion };
 }
 
-export function templatesView() {
+export function templatesView(rerender) {
   const canvases = new Map(TEMPLATES.map(({ id }) => [id, createCanvas(THUMB, THUMB)]));
   const redraw = async () => {
     await loadFont(state.font, state.text);
@@ -41,7 +44,9 @@ export function templatesView() {
     class: 'primary wide',
     onclick: () => guard(async () => {
       if (!state.text && !state.logo) toast(t('Без тексту буде «ABC»', 'Without text you get "ABC"'));
-      await openPublishSheet([...state.selected].map(sceneFor));
+      const scenes = [...state.selected].map(sceneFor);
+      await history.save(scenes[0]).catch(console.error); // history is a bonus, never fail the publish
+      await openPublishSheet(scenes);
     }),
   });
   const updateButton = () => {
@@ -78,6 +83,7 @@ export function templatesView() {
   const actions = h('div', { class: 'row' }, foldToggle(strip, t('Усі шаблони', 'All templates')));
 
   return [
+    history.panel(rerender),
     h('div', { class: 'row' },
       h('div', { class: 'grow' }, h('input', {
         type: 'text', value: state.text, maxLength: 20, placeholder: t('Твій текст', 'Your text'),

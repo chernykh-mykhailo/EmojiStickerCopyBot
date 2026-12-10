@@ -1,6 +1,6 @@
 // Saved banners: tap one to bring its settings and items back
-import { card } from '../../core/controls.js';
 import { h } from '../../core/dom.js';
+import { historyFold } from '../../core/history-fold.js';
 import { createCanvas, loadImage, loadSource, toBlob } from '../../core/media.js';
 import { store } from '../../core/store.js';
 import { t } from '../../core/telegram.js';
@@ -86,7 +86,7 @@ export function historyPanel(reload) {
   store.all().then((entries) => {
     if (!entries.length) return;
     entries.sort((a, b) => b.savedAt - a.savedAt);
-    box.append(card(t('Мої банери', 'My banners'),
+    box.append(historyFold(t('Мої банери', 'My banners'),
       h('div', { class: 'grid history' }, entries.map((entry) => tile(entry, reload)))));
   }).catch(console.error);
   return box;

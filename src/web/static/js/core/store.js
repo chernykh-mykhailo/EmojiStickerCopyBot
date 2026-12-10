@@ -1,7 +1,7 @@
 // Tiny IndexedDB tables for things localStorage cannot hold (blobs)
 const DB_NAME = 'studio';
-const DB_VERSION = 2;
-const TABLES = ['banners', 'editor'];
+const DB_VERSION = 3;
+const TABLES = ['banners', 'editor', 'letters', 'templates'];
 
 let opened;
 
@@ -38,3 +38,5 @@ function tableOf(name) {
 
 export const store = tableOf('banners');
 export const editorStore = tableOf('editor');
+export const lettersStore = tableOf('letters');
+export const templatesStore = tableOf('templates');

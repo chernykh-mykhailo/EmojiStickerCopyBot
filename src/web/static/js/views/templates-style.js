@@ -56,7 +56,7 @@ export function styleSections(state, redraw) {
   };
 
   const sections = {
-    picture: section(t('🖼 Фото або стікер', '🖼 Photo or sticker'), picture),
+    picture: section(t('📷 Фото або стікер', '📷 Photo or sticker'), picture),
     font: section(t('🔤 Шрифт', '🔤 Font'), () => [
       chips(FONTS.map((f) => [f, f, `font-family:"${f}"`]), state.font, (v) => { state.font = v; redraw(); }),
     ]),

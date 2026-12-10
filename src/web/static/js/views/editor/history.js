@@ -1,7 +1,7 @@
 // Saved editor work: tap one to bring back every layer and setting
-import { card } from '../../core/controls.js';
 import { h } from '../../core/dom.js';
 import { loadFont } from '../../core/fonts.js';
+import { historyFold } from '../../core/history-fold.js';
 import { createCanvas, toBlob } from '../../core/media.js';
 import { editorStore } from '../../core/store.js';
 import { t } from '../../core/telegram.js';
@@ -72,8 +72,8 @@ export function historyPanel(reload) {
   editorStore.all().then((entries) => {
     if (!entries.length) return;
     entries.sort((a, b) => b.savedAt - a.savedAt);
-    box.append(card(t('Мої роботи', 'My work'),
-      h('div', { class: 'grid history' }, entries.map((entry) => tile(entry, reload)))));
+    box.append(historyFold(t('Мої роботи', 'My work'),
+      h('div', { class: 'grid history stickers' }, entries.map((entry) => tile(entry, reload)))));
   }).catch(console.error);
   return box;
 }

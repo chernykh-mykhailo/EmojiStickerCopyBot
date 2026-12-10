@@ -20,7 +20,7 @@ export function addPanel(onChange) {
 
   return card(t('Додати', 'Add'),
     h('div', { class: 'row' },
-      filePicker(t('🖼 Фото / GIF', '🖼 Photo / GIF'), 'image/*,video/*', async (file) => {
+      filePicker(t('📷 Фото / GIF', '📷 Photo / GIF'), 'image/*,video/*', async (file) => {
         toast(t('Завантажую…', 'Loading…'));
         addPicture(await loadSource(file));
       }),
