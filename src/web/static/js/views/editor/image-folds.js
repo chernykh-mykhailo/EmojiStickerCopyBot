@@ -20,7 +20,7 @@ const cropControls = (layer, onChange) => [
   ...shapeStrip(layer, onChange),
   ...(layer.crop ? [
     // the shape with its frame; the picture inside stays as it is
-    slider(t('Розмір фігури', 'Shape size'), 40, 110, layer.shapeSize, (v) => (layer.shapeSize = v), 100),
+    slider(t('Розмір фігури', 'Shape size'), 40, 100, layer.shapeSize, (v) => (layer.shapeSize = v), 100),
     slider(t('Масштаб фото', 'Photo zoom'), 100, 400, layer.zoom, (v) => (layer.zoom = v), 100),
     slider(t('Зсув ←→', 'Shift ←→'), -50, 50, layer.shiftX, (v) => (layer.shiftX = v), 0),
     slider(t('Зсув ↑↓', 'Shift ↑↓'), -50, 50, layer.shiftY, (v) => (layer.shiftY = v), 0),

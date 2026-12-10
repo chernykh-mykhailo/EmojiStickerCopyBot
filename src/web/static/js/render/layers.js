@@ -1,11 +1,13 @@
 // Drawing of single layers and their bounds (used for dragging)
 import { createCanvas, drawSource } from '../core/media.js';
 import { findTemplate } from '../templates/index.js';
-import { frameImage, shapeMask } from './frame.js';
+import { frameImage } from './frame.js';
 import { CANVAS_SIZE, shapeLayer } from './scene.js';
+import { shapeFit, shapeMask } from './shape-mask.js';
 import { drawFittedText, drawText, measureText } from './text.js';
 
 const TEXT_SIZE = 90;
+const ROUND_RADIUS = 248; // of a video note filling the canvas, see round_sheet on the server
 
 /** How far the picture is moved, in canvas pixels (layer.shiftX/Y are percents) */
 const shiftOf = (layer) => ({
@@ -31,7 +33,7 @@ function photoInShape(template, layer, time) {
   const { dx, dy } = shiftOf(layer);
   drawSource(ctx, photo, time, (CANVAS_SIZE - w) / 2 + dx, (CANVAS_SIZE - h) / 2 + dy, w, h);
   ctx.globalCompositeOperation = 'destination-in';
-  ctx.drawImage(shapeMask(template, layer, layer.shapeSize), 0, 0);
+  ctx.drawImage(shapeMask(template, layer, layer.shapeSize, layer.fillSticker), 0, 0);
   ctx.globalCompositeOperation = 'source-over';
   return result;
 }
@@ -39,7 +41,9 @@ function photoInShape(template, layer, time) {
 /** An image cut to a template silhouette (and optionally framed), drawn centered in a side x side square */
 function drawCropped(ctx, layer, time, side) {
   const template = findTemplate(layer.crop);
-  const base = { ...shapeLayer(layer.crop), photo: layer.source, shapeSize: layer.shapeSize, zoom: layer.zoom, shiftX: layer.shiftX, shiftY: layer.shiftY };
+  // a round picture (a video note) is enlarged just enough to reach the corners of the shape
+  const cover = layer.round ? Math.max(1, shapeFit(template).reach / ROUND_RADIUS) : 1;
+  const base = { ...shapeLayer(layer.crop), photo: layer.source, fillSticker: true, shapeSize: layer.shapeSize, zoom: layer.zoom * cover, shiftX: layer.shiftX, shiftY: layer.shiftY };
   const art = photoInShape(template, base, time);
   if (layer.frame) art.getContext('2d').drawImage(frameImage(layer), 0, 0);
   ctx.drawImage(art, -side / 2, -side / 2, side, side);

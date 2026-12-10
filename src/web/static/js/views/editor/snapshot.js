@@ -8,7 +8,7 @@ const SCENE_KEYS = [
 ];
 // Plain numbers, strings and flags of a layer: kept as they are
 const LAYER_KEYS = [
-  'kind', 'x', 'y', 'size', 'angle', 'box', 'crop', 'shapeSize', 'zoom', 'shiftX', 'shiftY', 'frame', 'frameStyle', 'frameWidth', 'frameColor', 'frameColor2',
+  'kind', 'x', 'y', 'size', 'angle', 'box', 'crop', 'shapeSize', 'round', 'zoom', 'shiftX', 'shiftY', 'frame', 'frameStyle', 'frameWidth', 'frameColor', 'frameColor2',
   'text', 'font', 'color', 'stroke', 'strokeWidth', 'template', 'fill', 'line',
   'keyOn', 'keyColor', 'keyTolerance', 'keyInner', 'smartOn', 'smartModel',
 ];

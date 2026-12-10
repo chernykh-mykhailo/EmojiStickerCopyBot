@@ -5,26 +5,28 @@ import { loadFont } from '../../core/fonts.js';
 import { loadSource } from '../../core/media.js';
 import { t } from '../../core/telegram.js';
 import { closeSheet, guard, toast } from '../../core/ui.js';
-import { imageLayer, shapeLayer, textLayer } from '../../render/scene.js';
+import { CANVAS_SIZE, imageLayer, shapeLayer, textLayer } from '../../render/scene.js';
 import { openPackPicker } from '../pack-picker.js';
 import { openShapePicker } from '../shape-picker.js';
-import { addLayer } from './state.js';
+import { addLayer, editor } from './state.js';
 
 export function addPanel(onChange) {
   const add = (layer) => {
     addLayer(layer);
     onChange();
   };
+  // the first picture is the sticker itself; the next ones are put on top, a bit smaller
+  const addPicture = (source) => add(imageLayer(source, editor.scene.layers.length ? {} : { box: CANVAS_SIZE }));
 
   return card(t('Додати', 'Add'),
     h('div', { class: 'row' },
       filePicker(t('🖼 Фото / GIF', '🖼 Photo / GIF'), 'image/*,video/*', async (file) => {
         toast(t('Завантажую…', 'Loading…'));
-        add(imageLayer(await loadSource(file)));
+        addPicture(await loadSource(file));
       }),
       h('button', { onclick: () => guard(() => openPackPicker((source) => {
         closeSheet();
-        add(imageLayer(source));
+        addPicture(source);
       })) },
         t('📦 З паку', '📦 From pack')),
       h('button', {

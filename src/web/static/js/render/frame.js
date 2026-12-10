@@ -3,6 +3,7 @@
 import { createCanvas } from '../core/media.js';
 import { findTemplate } from '../templates/index.js';
 import { CANVAS_SIZE } from './scene.js';
+import { shapeMask } from './shape-mask.js';
 
 const DIRECTIONS = 32;
 const PAD = 64; // room around the canvas, for shapes that almost touch its edge
@@ -11,18 +12,6 @@ const RAINBOW = ['#ff4d4d', '#ff9f1c', '#ffe14d', '#4ade80', '#38bdf8', '#8b5cf6
 
 const cache = new Map();
 const MAX_CACHED = 8; // each is a full canvas: a phone should not hold many
-
-/** The silhouette of a shape; percent resizes it around the centre */
-export function shapeMask(template, props, percent = 100) {
-  const canvas = createCanvas(CANVAS_SIZE, CANVAS_SIZE);
-  const ctx = canvas.getContext('2d');
-  const half = CANVAS_SIZE / 2;
-  ctx.translate(half, half);
-  ctx.scale(percent / 100, percent / 100);
-  ctx.translate(-half, -half);
-  template.draw(ctx, { ...props, fill: '#000', line: '#000' });
-  return canvas;
-}
 
 /** The part of the mask that is at most `depth` pixels away from its edge */
 function ring(mask, depth) {
@@ -79,7 +68,7 @@ function paintOf(ctx, { frameStyle, frameColor, frameColor2 }) {
 }
 
 function build(layer) {
-  const mask = shapeMask(findTemplate(layer.crop), { text: '' }, layer.shapeSize);
+  const mask = shapeMask(findTemplate(layer.crop), {}, layer.shapeSize, true);
   const canvas = layer.frameStyle === 'double' ? doubleRing(mask, layer.frameWidth) : ring(mask, layer.frameWidth);
   const ctx = canvas.getContext('2d');
   if (layer.frameStyle === 'dashed') cutDashes(ctx);
