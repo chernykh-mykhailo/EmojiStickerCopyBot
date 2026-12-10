@@ -2,6 +2,7 @@ import logging
 from utils.heavy import run_heavy
 from utils.image import ImageProcessor
 from utils.video import VideoProcessor
+from utils.video_note import round_sticker
 from aiogram import Bot
 from aiogram.types import BufferedInputFile, InputSticker
 
@@ -18,6 +19,7 @@ class StickerService:
         source_type: str = None,
         is_source_emoji: bool = None,
         bg_model: str = "isnet-general-use",
+        round_video: bool = False,
     ) -> tuple[bytes | str, str]:
         """Download file and convert/resize it based on target pack type"""
         # Determine format if source sticker is known
@@ -59,13 +61,28 @@ class StickerService:
 
         # ffmpeg and rembg block for seconds: keep the bot answering meanwhile
         return await run_heavy(
-            StickerService._convert, file_data, file.file_path, target_format, bg_model
+            StickerService._convert,
+            file_data,
+            file.file_path,
+            target_format,
+            bg_model,
+            round_video,
         )
 
     @staticmethod
     def _convert(
-        file_data: bytes, file_path: str, target_format: str, bg_model: str
+        file_data: bytes,
+        file_path: str,
+        target_format: str,
+        bg_model: str,
+        round_video: bool = False,
     ) -> tuple[bytes, str]:
+        # A video note stays a round video whatever the pack format is;
+        # "without background" cuts the person out below, like for any video
+        if round_video and "nobg" not in target_format:
+            sticker_type = "custom_emoji" if "emoji" in target_format else "regular"
+            return round_sticker(file_data, sticker_type), "video"
+
         # Detect source type based on file path extension
         is_source_video = file_path.endswith(
             (".webm", ".mp4", ".gif", ".mov", ".mkv")

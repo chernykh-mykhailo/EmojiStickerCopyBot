@@ -52,6 +52,7 @@ msg-copy-mode-off = ❌ Copy mode disabled.
 msg-my-packs = 📂 Your sticker packs:
 msg-no-packs = 🤷‍♂️ You don't have any packs created yet.
 msg-what-to-do = 🧐 What to do with this object?
+msg-video-note = ⭕ I'll turn this video note into a round animated sticker or emoji with a transparent background (first 3 seconds). What should I do?
 msg-select-target = 🎯 Select pack to add this sticker:
 msg-select-format = ✨ Select format for copying:
 msg-pack-manage = 🛠 <b>Pack Management:</b> {$title}

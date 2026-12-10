@@ -271,7 +271,11 @@ async def finalize_pack_setup(
             async with container.resolve(StatsService).timed("chat:create", user.id):
                 bg_model = data.get("bg_model", "isnet-general-use")
                 file_data, sticker_format = await sticker_service.download_and_process(
-                    bot, file_id, target_format, bg_model=bg_model
+                    bot,
+                    file_id,
+                    target_format,
+                    bg_model=bg_model,
+                    round_video=data.get("pending_round", False),
                 )
                 input_sticker = sticker_service.create_input_sticker(
                     file_data, emoji, sticker_format
@@ -369,7 +373,7 @@ async def finalize_pack_setup(
 
 
 @router.message(
-    PackCreation.adding_items, F.sticker | F.photo | F.video | F.animation | F.document
+    PackCreation.adding_items, F.sticker | F.photo | F.video | F.video_note | F.animation | F.document
 )
 async def process_item(message: types.Message, state: FSMContext, bot: Bot):
     sticker_service = container.resolve(StickerService)
@@ -393,6 +397,9 @@ async def process_item(message: types.Message, state: FSMContext, bot: Bot):
         emoji = "🖼"
     elif message.video:
         file_id = message.video.file_id
+        emoji = "🎥"
+    elif message.video_note:
+        file_id = message.video_note.file_id
         emoji = "🎥"
     elif message.animation:
         file_id = message.animation.file_id
@@ -426,7 +433,11 @@ async def process_item(message: types.Message, state: FSMContext, bot: Bot):
 
         async with container.resolve(StatsService).timed("chat:add", message.from_user.id):
             file_data, sticker_format = await sticker_service.download_and_process(
-                bot, file_id, target_format, source_sticker=message.sticker
+                bot,
+                file_id,
+                target_format,
+                source_sticker=message.sticker,
+                round_video=bool(message.video_note),
             )
 
             input_sticker = sticker_service.create_input_sticker(
@@ -841,6 +852,7 @@ async def process_rename_title(message: types.Message, state: FSMContext):
     F.sticker
     | F.photo
     | F.video
+    | F.video_note
     | F.animation
     | F.document
     | (F.text & ~F.text.startswith("/")),
@@ -850,6 +862,7 @@ async def process_rename_title(message: types.Message, state: FSMContext):
     F.sticker
     | F.photo
     | F.video
+    | F.video_note
     | F.animation
     | F.document
     | (F.text & ~F.text.startswith("/")),
@@ -917,6 +930,7 @@ async def handle_incoming_media(message: types.Message, state: FSMContext, bot: 
             message.sticker,
             message.photo,
             message.video,
+            message.video_note,
             message.animation,
             message.document,
             is_text_emoji,
@@ -944,6 +958,10 @@ async def handle_incoming_media(message: types.Message, state: FSMContext, bot: 
         file_id = message.photo[-1].file_id
     elif message.video:
         file_id = message.video.file_id
+        sticker_type = "video"
+        emoji = "🎥"
+    elif message.video_note:
+        file_id = message.video_note.file_id
         sticker_type = "video"
         emoji = "🎥"
     elif message.animation:
@@ -1004,10 +1022,12 @@ async def handle_incoming_media(message: types.Message, state: FSMContext, bot: 
         pending_set_name=set_name,
         pending_sticker_type=sticker_type,
         pending_is_emoji=is_source_emoji,
+        pending_round=bool(message.video_note),
     )
 
+    prompt = "msg-video-note" if message.video_note else "msg-what-to-do"
     await guest_safe_reply(message, 
-        l10n.get_text(message.from_user.language_code, "msg-what-to-do"),
+        l10n.get_text(message.from_user.language_code, prompt),
         reply_markup=get_copy_menu(
             message.from_user.language_code,
             has_pack=bool(set_name),
@@ -1066,6 +1086,10 @@ async def handle_guest_mode_reply(
         file_id = replied.photo[-1].file_id
     elif replied.video:
         file_id = replied.video.file_id
+        sticker_type = "video"
+        emoji = "🎥"
+    elif replied.video_note:
+        file_id = replied.video_note.file_id
         sticker_type = "video"
         emoji = "🎥"
     elif replied.animation:
@@ -1143,11 +1167,12 @@ async def handle_guest_mode_reply(
         pending_set_name=set_name,
         pending_sticker_type=sticker_type,
         pending_is_emoji=is_source_emoji,
+        pending_round=bool(replied.video_note),
     )
 
     await guest_safe_reply(
         message,
-        l10n.get_text(locale, "msg-what-to-do"),
+        l10n.get_text(locale, "msg-video-note" if replied.video_note else "msg-what-to-do"),
         reply_markup=get_copy_menu(
             locale,
             has_pack=bool(set_name),
@@ -1571,6 +1596,9 @@ async def add_item_to_pack(
         elif message.video:
             file_id = message.video.file_id
             emoji = "🎥"
+        elif message.video_note:
+            file_id = message.video_note.file_id
+            emoji = "🎥"
         elif message.animation:
             file_id = message.animation.file_id
             emoji = "✨"
@@ -1619,6 +1647,12 @@ async def add_item_to_pack(
             # We use the selected format for processing, but the pack type for final storage
             bg_model = data.get("bg_model", "isnet-general-use")
             source_stk = message.sticker if (message and not is_callback) else None
+            # From a button the media is the remembered one, otherwise this message
+            round_video = (
+                data.get("pending_round", False)
+                if is_callback
+                else bool(message.video_note)
+            )
             async with container.resolve(StatsService).timed("chat:add", user.id):
                 file_data, sticker_format = await sticker_service.download_and_process(
                     bot,
@@ -1628,6 +1662,7 @@ async def add_item_to_pack(
                     source_type=data.get("pending_sticker_type"),
                     is_source_emoji=data.get("pending_is_emoji"),
                     bg_model=bg_model,
+                    round_video=round_video,
                 )
 
                 input_sticker = sticker_service.create_input_sticker(
@@ -1956,6 +1991,7 @@ async def process_select_emoji(callback: types.CallbackQuery, state: FSMContext,
             pending_set_name=set_name,
             pending_sticker_type=sticker_type,
             pending_is_emoji=is_source_emoji,
+            pending_round=False,
         )
         
         locale = callback.from_user.language_code
