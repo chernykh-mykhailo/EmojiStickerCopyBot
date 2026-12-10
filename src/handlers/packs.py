@@ -18,6 +18,7 @@ from utils.guest import guest_safe_reply, guest_safe_edit_text, guest_safe_answe
 from utils.image import ImageProcessor
 from keyboards.media_kind import format_prompt_key, media_kind, prompt_key
 from keyboards.studio_offer import added_message, sticker_ids
+from utils.pack_link import pack_name_from
 from keyboards.inline import (
     get_bg_engine_keyboard,
     get_packs_keyboard,
@@ -935,8 +936,11 @@ async def handle_incoming_media(message: types.Message, state: FSMContext, bot: 
     if has_custom_emoji:
         is_text_emoji = True
 
+    link_name = pack_name_from(message.text)
+
     if not any(
         [
+            link_name,
             message.sticker,
             message.photo,
             message.video,
@@ -985,13 +989,25 @@ async def handle_incoming_media(message: types.Message, state: FSMContext, bot: 
         file_id = message.document.file_id
         emoji = "📄"
     elif message.text:
-        # Check for sticker pack links
-        pack_match = re.search(r"t\.me/addstickers/([a-zA-Z0-9_]+)", message.text)
-        if pack_match:
-            set_name = pack_match.group(1)
-            # We don't know the type yet, will fetch on clone
-            sticker_type = "static"
+        if link_name:
+            set_name = link_name
             file_id = "link"
+            try:
+                # The format buttons depend on what is in the pack
+                source_set = await bot.get_sticker_set(link_name)
+            except Exception as e:
+                logger.warning(f"Cannot open the linked pack {link_name}: {e}")
+                await guest_safe_reply(
+                    message,
+                    l10n.get_text(message.from_user.language_code, "err-pack-link"),
+                )
+                return
+            is_source_emoji = source_set.sticker_type == "custom_emoji"
+            first = source_set.stickers[0] if source_set.stickers else None
+            if first and first.is_animated:
+                sticker_type = "animated"
+            elif first and first.is_video:
+                sticker_type = "video"
         elif is_text_emoji:
             emoji = message.text
         else:

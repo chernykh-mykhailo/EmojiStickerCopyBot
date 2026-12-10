@@ -72,18 +72,21 @@ def get_copy_menu(
 ):
     builder = InlineKeyboardBuilder()
     btn_text_key = add_button_key(kind or ("emoji" if is_emoji else None))
-    builder.button(
-        text=l10n.get_text(locale, btn_text_key), callback_data="copy_step:format"
-    )
+    one_item = kind != "link"  # a link has no single sticker to take
+    if one_item:
+        builder.button(
+            text=l10n.get_text(locale, btn_text_key), callback_data="copy_step:format"
+        )
     if has_pack:
         builder.button(
             text=l10n.get_text(locale, "btn-clone-all"),
             callback_data="copy_step:clone_format",
         )
-    builder.button(
-        text=l10n.get_text(locale, "btn-quick-create"),
-        callback_data="copy_step:quick_create",
-    )
+    if one_item:
+        builder.button(
+            text=l10n.get_text(locale, "btn-quick-create"),
+            callback_data="copy_step:quick_create",
+        )
     builder.button(
         text=l10n.get_text(locale, "btn-cancel"), callback_data="sticker_cancel"
     )

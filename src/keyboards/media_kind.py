@@ -9,6 +9,8 @@ RAW_KINDS = ("note", "photo", "video", "gif", "file")
 def media_kind(
     message: types.Message, file_id: str | None, is_emoji: bool
 ) -> str | None:
+    if file_id == "link":
+        return "link"
     if message.video_note:
         return "note"
     if is_emoji:
@@ -23,7 +25,7 @@ def media_kind(
         return "gif"
     if message.document:
         return "file"
-    return "link" if file_id == "link" else None
+    return None
 
 
 def prompt_key(kind: str | None) -> str:
