@@ -20,7 +20,7 @@ async function patiently(action) {
   try {
     return await action();
   } catch (error) {
-    const seconds = +/retry after (\d+)/i.exec(error.message)?.[1];
+    const seconds = +/retry (?:in|after) (\d+)/i.exec(error.message)?.[1];
     if (!seconds || seconds > MAX_WAIT_SECONDS) throw error;
     await new Promise((resolve) => setTimeout(resolve, (seconds + 1) * 1000));
     return action();

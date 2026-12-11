@@ -5,24 +5,31 @@ import { h } from '../../core/dom.js';
 import { createCanvas, loadSource, withType } from '../../core/media.js';
 import { askConfirm, t } from '../../core/telegram.js';
 import { closeSheet, guard, openSheet, setSheetBusy, toast } from '../../core/ui.js';
-import { isAdjusted } from '../../render/adjust.js';
+import { adjust, isAdjusted } from '../../render/adjust.js';
 import { renderScene } from '../../render/render.js';
 import { adjustControls } from '../adjust-controls.js';
 import { shapeStrip } from '../editor/shape-strip.js';
 import { changeSticker, changedScene } from './change-sticker.js';
 
 const PREVIEW = 160;
+const MAX_SHOWN = 12; // redrawing more would make the sliders lag on a phone
 const DEFAULT_SIZE = 96; // a little inside the edge, so no light rim is left around the picture
 
 export function openBatchSheet(pack, stickers, { reload }) {
   const change = { crop: 'circle', shapeSize: DEFAULT_SIZE };
-  const items = stickers.map((sticker) => ({ sticker, canvas: createCanvas(PREVIEW, PREVIEW), source: null }));
+  const items = stickers.slice(0, MAX_SHOWN)
+    .map((sticker) => ({ sticker, canvas: createCanvas(PREVIEW, PREVIEW), source: null }));
+  const hidden = stickers.length - items.length;
   const start = h('button', { class: 'primary wide' },
     t(`Застосувати (${stickers.length})`, `Apply (${stickers.length})`));
   let running = false;
 
   const paint = ({ canvas, source }) => {
-    if (source) renderScene(canvas.getContext('2d'), changedScene(source, change), 0, PREVIEW);
+    if (!source) return;
+    // light is applied to the small copy: many times less work than on the full picture
+    const { crop, shapeSize } = change;
+    renderScene(canvas.getContext('2d', { willReadFrequently: true }), changedScene(source, { crop, shapeSize }), 0, PREVIEW);
+    adjust(canvas, change);
   };
   let frame = 0;
   const update = () => {
@@ -74,6 +81,7 @@ export function openBatchSheet(pack, stickers, { reload }) {
   openSheet(
     h('h2', {}, t('Змінити вибрані', 'Change the picked')),
     h('div', { class: 'grid cut-preview' }, items.map(({ canvas }) => canvas)),
+    hidden ? h('div', { class: 'muted' }, t(`і ще ${hidden}, зміняться так само`, `and ${hidden} more, changed the same way`)) : '',
     shapes,
     ...adjustControls(change, update),
     start,
