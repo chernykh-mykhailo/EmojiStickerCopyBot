@@ -8,6 +8,7 @@ import { closeSheet, guard, openSheet, setSheetBusy, toast } from '../../core/ui
 import { adjust, isAdjusted } from '../../render/adjust.js';
 import { renderScene } from '../../render/render.js';
 import { adjustControls } from '../adjust-controls.js';
+import { becomesVideo } from '../editor/open-pack-sticker.js';
 import { shapeStrip } from '../editor/shape-strip.js';
 import { addCopies, changedScene, replaceSticker } from './change-sticker.js';
 
@@ -106,6 +107,7 @@ export function openBatchSheet(pack, stickers, { reload }) {
     hidden ? h('div', { class: 'muted' }, t(`і ще ${hidden}, зміняться так само`, `and ${hidden} more, changed the same way`)) : '',
     shapes,
     ...adjustControls(change, update),
+    stickers.some(({ format }) => format === 'animated') ? h('div', { class: 'muted' }, becomesVideo()) : '',
     replace,
     add,
   );

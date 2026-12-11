@@ -6,12 +6,8 @@ import { t } from '../../core/telegram.js';
 import { openBatchSheet } from './batch-sheet.js';
 import { openStickerSheet } from './sticker-sheet.js';
 
-// a vector animation can only be opened as a still picture: changing it would stop it
-const canChange = (sticker) => sticker.format !== 'animated';
-
 export function stickerGrid(pack, { reload, openEditor }) {
   const root = h('div');
-  const changeable = pack.stickers.filter(canChange);
   let picked = null; // Set of uids while picking
 
   const toggle = (uid) => {
@@ -21,7 +17,6 @@ export function stickerGrid(pack, { reload, openEditor }) {
 
   const tile = (sticker, index) => h('button', {
     class: picked?.has(sticker.uid) ? 'tile on' : 'tile',
-    disabled: Boolean(picked) && !canChange(sticker),
     onclick: () => (picked
       ? toggle(sticker.uid)
       : openStickerSheet(pack, index, { reload, openEditor })),
@@ -30,16 +25,16 @@ export function stickerGrid(pack, { reload, openEditor }) {
   // made once: picking redraws the grid, the pictures stay
   const previews = pack.stickers.map(stickerPreview);
 
-  const change = () => openBatchSheet(pack, changeable.filter(({ uid }) => picked.has(uid)), { reload });
+  const change = () => openBatchSheet(pack, pack.stickers.filter(({ uid }) => picked.has(uid)), { reload });
 
   const pickControls = () => {
-    const all = picked.size === changeable.length;
+    const all = picked.size === pack.stickers.length;
     return [
       h('div', { class: 'row' },
         h('button', {
           class: 'grow',
           onclick: () => {
-            picked = new Set(all ? [] : changeable.map(({ uid }) => uid));
+            picked = new Set(all ? [] : pack.stickers.map(({ uid }) => uid));
             draw();
           },
         }, all ? t('Зняти всі', 'Select none') : t('Обрати всі', 'Select all')),
@@ -60,13 +55,13 @@ export function stickerGrid(pack, { reload, openEditor }) {
     root.replaceChildren(card(
       picked ? t('Познач, які змінити', 'Pick the ones to change') : t('Стікери: натисни, щоб змінити', 'Stickers: tap to edit'),
       h('div', { class: 'grid' }, pack.stickers.map(tile)),
-      ...(picked ? pickControls() : [changeable.length ? h('div', { class: 'row' }, h('button', {
+      ...(picked ? pickControls() : [h('div', { class: 'row' }, h('button', {
         class: 'grow',
         onclick: () => {
           picked = new Set();
           draw();
         },
-      }, t('✂️ Змінити кілька одразу', '✂️ Change several at once'))) : null]),
+      }, t('✂️ Змінити кілька одразу', '✂️ Change several at once')))]),
     ));
   }
 

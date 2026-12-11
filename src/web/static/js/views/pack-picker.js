@@ -1,17 +1,10 @@
 // Picking a sticker from the user's packs and turning it into a source
-import { api, telegramFile } from '../core/api.js';
+import { api } from '../core/api.js';
 import { h } from '../core/dom.js';
-import { loadSource, withType } from '../core/media.js';
 import { stickerPreview } from '../core/sticker-preview.js';
 import { t } from '../core/telegram.js';
 import { guard, openSheet, toast } from '../core/ui.js';
-
-// TGS cannot be drawn here, so animated stickers use their still thumbnail
-async function stickerSource(sticker) {
-  const isTgs = sticker.format === 'animated';
-  const blob = await telegramFile(isTgs ? sticker.thumb_id : sticker.file_id);
-  return loadSource(await withType(blob));
-}
+import { loadPackSticker } from './editor/open-pack-sticker.js';
 
 export async function openPackPicker(add) {
   const { packs } = await api('/packs');
@@ -34,8 +27,7 @@ export async function openPackPicker(add) {
       class: 'tile',
       onclick: () => guard(async () => {
         toast(t('Завантажую…', 'Loading…'));
-        const source = await stickerSource(sticker);
-        add(source);
+        add(await loadPackSticker(sticker));
       }),
     }, stickerPreview(sticker))));
   }

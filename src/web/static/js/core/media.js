@@ -21,7 +21,7 @@ export async function loadSource(blob) {
   return { img, frames: 1, fps: 0, w: img.width || 512, h: img.height || 512, blob };
 }
 
-// GIF and video are split into frames on the server: not every WebView can do it
+// GIF, video and TGS are split into frames on the server: not every WebView can do it
 async function decodeAnimation(blob) {
   const form = new FormData();
   form.append('file', blob, 'source');
@@ -40,7 +40,9 @@ export async function sheetSource(response) {
 export async function withType(blob) {
   const head = new Uint8Array(await blob.slice(0, 4).arrayBuffer());
   const isWebm = head[0] === 0x1a && head[1] === 0x45;
-  return new Blob([blob], { type: isWebm ? 'video/webm' : 'image/webp' });
+  const isTgs = head[0] === 0x1f && head[1] === 0x8b; // a vector animation, gzipped
+  const type = isWebm ? 'video/webm' : isTgs ? 'video/tgs' : 'image/webp';
+  return new Blob([blob], { type });
 }
 
 export function drawSource(ctx, source, time, x, y, width, height) {
