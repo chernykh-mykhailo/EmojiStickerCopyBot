@@ -48,3 +48,15 @@ class TaskStat(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime, server_default=func.now(), index=True
     )
+
+
+class PublishedSticker(Base):
+    """The sticker made from one Mini App upload, to replace it from saved work"""
+
+    __tablename__ = "published_stickers"
+
+    asset: Mapped[str] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(BigInteger)
+    pack_name: Mapped[str] = mapped_column()
+    sticker_uid: Mapped[str] = mapped_column()
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())

@@ -2,6 +2,7 @@
 
 from aiohttp import web
 
+from web.background.track import new_sticker_uid, sticker_uids
 from web.context import BOT, REPO
 from web.lookup import input_sticker, owned_pack, pack_sticker, user_asset
 from web.params import emoji_list, int_field, read_json
@@ -19,7 +20,9 @@ async def update_sticker(request: web.Request):
     bot = request.app[BOT]
     sticker = await pack_sticker(request, pack.name)
 
+    new_uid = None
     if "asset" in body:
+        before = await sticker_uids(bot, pack.name)
         emojis = emoji_list(body.get("emojis") or [sticker.emoji or "🙂"])
         new_sticker = await input_sticker(user_asset(request, body["asset"]), emojis)
         await bot.replace_sticker_in_set(
@@ -28,6 +31,7 @@ async def update_sticker(request: web.Request):
             old_sticker=sticker.file_id,
             sticker=new_sticker,
         )
+        new_uid = await new_sticker_uid(bot, pack.name, before)
     if "emojis" in body and "asset" not in body:
         await bot.set_sticker_emoji_list(
             sticker=sticker.file_id, emoji_list=emoji_list(body["emojis"])
@@ -37,7 +41,7 @@ async def update_sticker(request: web.Request):
         await bot.set_sticker_position_in_set(
             sticker=sticker.file_id, position=position
         )
-    return web.json_response({"ok": True})
+    return web.json_response({"ok": True, "uid": new_uid})
 
 
 @routes.delete(STICKER_URL)

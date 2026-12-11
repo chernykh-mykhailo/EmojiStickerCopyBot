@@ -1,5 +1,5 @@
 from sqlalchemy import select
-from database.models import StickerSet
+from database.models import PublishedSticker, StickerSet
 from database.connection import DatabaseHelper
 
 
@@ -87,3 +87,16 @@ class StickerRepository:
             if sticker_set:
                 sticker_set.set_type = set_type
                 await session.commit()
+
+    async def remember_published(
+        self, asset: str, user_id: int, pack_name: str, sticker_uid: str
+    ):
+        async with self.db_helper.session() as session:
+            await session.merge(PublishedSticker(
+                asset=asset, user_id=user_id, pack_name=pack_name, sticker_uid=sticker_uid
+            ))
+
+    async def find_published(self, asset: str, user_id: int) -> PublishedSticker | None:
+        async with self.db_helper.session() as session:
+            found = await session.get(PublishedSticker, asset)
+            return found if found and found.user_id == user_id else None

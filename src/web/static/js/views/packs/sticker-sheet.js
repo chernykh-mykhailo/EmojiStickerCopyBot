@@ -35,6 +35,15 @@ export function openStickerSheet(pack, index, { reload, openEditor }) {
       onclick: run(() => patch({ emojis: splitEmojis(emojis.value) }), t('Емодзі змінено', 'Emojis saved')),
     }, t('Зберегти емодзі', 'Save emojis')),
     h('button', { class: 'primary wide', onclick: edit }, t('✨ Ефекти та редагування', '✨ Effects and editing')),
+    h('button', {
+      class: 'wide',
+      onclick: () => guard(async () => {
+        toast(t('Ставлю обкладинку…', 'Setting the cover…'));
+        await api(`${url}/cover`, { method: 'POST' });
+        closeSheet();
+        toast(t('Обкладинку змінено. Telegram покаже її за кілька хвилин', 'Cover changed. Telegram shows it within a few minutes'));
+      }),
+    }, t('⭐ Зробити обкладинкою паку', '⭐ Make it the pack cover')),
     h('div', { class: 'row' },
       h('button', {
         class: 'grow', disabled: index === 0, onclick: run(() => patch({ position: index - 1 })),

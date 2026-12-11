@@ -62,8 +62,10 @@ async def publish(request: web.Request):
 
     user_id = request["user_id"]
     request.app[JOBS].ensure_room(user_id)
+    # one sticker is the editor's work: note which sticker it becomes
+    track = body["items"][0]["asset"] if len(items) == 1 else None
     job = PackJob(
-        user_id, request["language"], name, title, sticker_type, is_new, items
+        user_id, request["language"], name, title, sticker_type, is_new, items, track
     )
     app = request.app
     app[JOBS].start(user_id, publish_pack(app[BOT], app[PACKS], app[STATS], job))

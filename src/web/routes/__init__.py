@@ -1,8 +1,11 @@
 from aiohttp import web
 
-from web.routes import banner, clips, files, notes, packs, publish, stickers, uploads
+from web.routes import (
+    banner, clips, cover, files, notes, packs, publish, published, stickers, uploads,
+)
 
 
 def setup_routes(app: web.Application):
-    for module in (packs, publish, stickers, uploads, notes, clips, banner, files):
+    modules = (packs, publish, published, stickers, cover, uploads, notes, clips, banner, files)
+    for module in modules:
         app.add_routes(module.routes)

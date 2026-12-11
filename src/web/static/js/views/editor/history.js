@@ -10,6 +10,7 @@ import { renderScene } from '../../render/render.js';
 import { rebuild } from './cutout-controls.js';
 import { packScene, unpackScene } from './snapshot.js';
 import { editor } from './state.js';
+import { findSticker } from './work-target.js';
 
 const MAX_SAVED = 12;
 const THUMB = 160;
@@ -28,6 +29,7 @@ export async function saveEditor() {
     id: editor.historyId ?? Date.now(),
     savedAt: Date.now(),
     thumb: await thumbnail(scene),
+    target: editor.replacing || editor.target,
     ...(await packScene(scene)),
   };
   editor.historyId = entry.id;
@@ -41,7 +43,10 @@ async function restore(entry) {
   await Promise.all(scene.layers.filter((l) => l.font).map((l) => loadFont(l.font, l.text)));
   // key color and smart cut-out are applied from the saved cut-out, no server work
   await Promise.all(scene.layers.filter((l) => l.kind === 'image' && (l.keyOn || l.smartOn)).map((l) => rebuild(l)));
-  Object.assign(editor, { scene, selected: scene.layers.at(-1) ?? null, replacing: null, historyId: entry.id, clip: null });
+  const replacing = await findSticker(entry.target);
+  Object.assign(editor, {
+    scene, selected: scene.layers.at(-1) ?? null, replacing, historyId: entry.id, target: entry.target ?? null, clip: null,
+  });
 }
 
 function tile(entry, reload) {
@@ -51,7 +56,9 @@ function tile(entry, reload) {
       class: 'tile',
       onclick: () => guard(async () => {
         await restore(entry);
-        toast(t('Роботу відновлено: можна міняти', 'Work restored: go ahead and edit'));
+        toast(editor.replacing
+          ? t('Роботу відновлено: можна замінити її стікер', 'Work restored: you can replace its sticker')
+          : t('Роботу відновлено: можна міняти', 'Work restored: go ahead and edit'));
         reload();
       }),
     }, h('img', { src: url, onload: () => URL.revokeObjectURL(url) })),

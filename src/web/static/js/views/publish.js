@@ -17,6 +17,7 @@ async function publish(scenes, { type, packName, title, emojis }, onProgress) {
     onProgress(items.length);
   }
   await api('/publish', { method: 'POST', json: { type, packName, title, items } });
+  return items.map((item) => item.asset);
 }
 
 function showQueued() {
@@ -33,7 +34,8 @@ function showQueued() {
   );
 }
 
-export async function openPublishSheet(scenes) {
+/** onSent(assets) runs once the bot has accepted the stickers */
+export async function openPublishSheet(scenes, onSent) {
   const { packs } = await api('/packs');
   const form = { type: 'custom_emoji', packName: NEW_PACK };
 
@@ -67,7 +69,8 @@ export async function openPublishSheet(scenes) {
       try {
         const emojis = splitEmojis(emoji.value);
         const options = { ...form, title: title.value, emojis: emojis.length ? emojis : ['⭐'] };
-        await publish(scenes, options, (done) => (progress.value = done));
+        const assets = await publish(scenes, options, (done) => (progress.value = done));
+        await onSent?.(assets)?.catch(console.error);
         setSheetBusy(false);
         showQueued();
       } finally {

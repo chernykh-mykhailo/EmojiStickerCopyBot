@@ -9,6 +9,7 @@ from aiogram import Bot
 
 from services.pack_service import PackService
 from services.stats_service import StatsService
+from web.background.track import remember_sticker, sticker_uids
 from web.assets import Asset
 from web.background.notify import failure_reason, notify
 from web.lookup import input_sticker
@@ -28,6 +29,7 @@ class PackJob:
     sticker_type: str
     is_new: bool
     items: list[tuple[Asset, list[str]]]
+    track: str | None = None  # asset id to remember the resulting sticker under
     accepted: float = field(default_factory=time.monotonic)
 
 
@@ -38,6 +40,9 @@ async def publish_pack(
     reason = None
     target = job.name
     continued = []  # parts the pack overflowed into, in order
+    before = set()
+    if job.track and not job.is_new:
+        before = await sticker_uids(bot, job.name)
     try:
         # Like pack copying in the chat: create with one sticker, then add the
         # rest. A huge first request could time out and leave an unknown pack.
@@ -59,6 +64,8 @@ async def publish_pack(
     except Exception as e:
         logger.exception(f"Publishing {job.name} stopped after {added} stickers")
         reason = failure_reason(e)
+    if job.track and added and before is not None:
+        await remember_sticker(bot, packs.sticker_repo, job, target, before)
     # work_seconds is how long the user waited for the whole pack
     await stats.record(
         "pack",

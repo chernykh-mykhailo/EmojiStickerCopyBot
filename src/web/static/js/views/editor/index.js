@@ -12,13 +12,15 @@ import { layerPanel } from './layer-panel.js';
 import { createStage } from './stage.js';
 import { editor, resetEditor } from './state.js';
 import { trimPanel } from './trim-panel.js';
+import { rememberTarget } from './work-target.js';
 
 async function replaceSticker() {
   const { packName, uid, type } = editor.replacing;
   toast(t('Зберігаю…', 'Saving…'));
   const asset = await uploadSticker(editor.scene, type);
+  let result;
   try {
-    await api(`/packs/${packName}/stickers/${uid}`, { method: 'PATCH', json: { asset } });
+    result = await api(`/packs/${packName}/stickers/${uid}`, { method: 'PATCH', json: { asset } });
   } catch (error) {
     if (error.message !== 'Sticker not found') throw error;
     // replaced or deleted since the editor was opened: the work can still be added
@@ -26,8 +28,17 @@ async function replaceSticker() {
     toast(t('Того стікера вже нема в паку. Натисни «Додати в пак»', 'That sticker is gone. Tap “Add to a pack”'), true);
     return;
   }
+  // the replacement is a new sticker, the saved work must point at it
+  const target = result.uid ? { packName, uid: result.uid, type } : null;
+  await rememberTarget(editor.historyId, target).catch(console.error);
   resetEditor();
   toast(t('Стікер оновлено', 'Sticker updated'));
+}
+
+/** Adds the work as a new sticker and notes which one it becomes */
+function addToPack() {
+  const workId = editor.historyId;
+  return openPublishSheet([editor.scene], ([asset]) => rememberTarget(workId, { asset }));
 }
 
 export function editorView(rerender) {
@@ -35,12 +46,16 @@ export function editorView(rerender) {
   const refresh = () => panel.replaceChildren(layerPanel(refresh));
   refresh();
 
+  const keepWork = async () => {
+    if (!editor.scene.layers.length) throw new Error(t('Спершу додай щось', 'Add something first'));
+    await saveEditor().catch(console.error); // history is a bonus, never fail the publish
+  };
+
   const save = h('button', {
     class: 'primary wide',
     onclick: () => guard(async () => {
-      if (!editor.scene.layers.length) throw new Error(t('Спершу додай щось', 'Add something first'));
-      await saveEditor().catch(console.error); // history is a bonus, never fail the publish
-      if (!editor.replacing) return openPublishSheet([editor.scene]);
+      await keepWork();
+      if (!editor.replacing) return addToPack();
       save.disabled = true;
       try {
         await replaceSticker();
@@ -51,6 +66,14 @@ export function editorView(rerender) {
       return undefined;
     }),
   }, editor.replacing ? t('Замінити стікер у паку', 'Replace the sticker') : t('Додати в пак', 'Add to a pack'));
+
+  const asNew = editor.replacing && h('button', {
+    class: 'wide',
+    onclick: () => guard(async () => {
+      await keepWork();
+      await addToPack();
+    }),
+  }, t('➕ Додати як новий', '➕ Add as a new one'));
 
   const reset = h('button', {
     class: 'wide',
@@ -72,6 +95,7 @@ export function editorView(rerender) {
     effectsPanel(),
     save,
     h('div', { style: 'height:8px' }),
+    ...(asNew ? [asNew, h('div', { style: 'height:8px' })] : []),
     reset,
   ];
 }
