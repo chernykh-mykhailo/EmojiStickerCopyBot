@@ -8,7 +8,7 @@ import { frameControls } from './frame-controls.js';
 import { shapeStrip } from './shape-strip.js';
 
 /** A <details> that remembers on the layer whether it is open, because the panel is rebuilt on changes */
-function fold(layer, key, title, children) {
+export function fold(layer, key, title, children) {
   layer.folds ||= {};
   const box = h('details', { class: 'fold', open: !!layer.folds[key] },
     h('summary', {}, title),
@@ -21,7 +21,7 @@ const cropControls = (layer, onChange) => [
   ...shapeStrip(layer, onChange),
   ...(layer.crop ? [
     // the shape with its frame; the picture inside stays as it is
-    slider(t('Розмір фігури', 'Shape size'), 40, 100, layer.shapeSize, (v) => (layer.shapeSize = v), 100),
+    slider(t('Розмір фігури', 'Shape size'), 40, 150, layer.shapeSize, (v) => (layer.shapeSize = v), 100),
     slider(t('Масштаб фото', 'Photo zoom'), 100, 400, layer.zoom, (v) => (layer.zoom = v), 100),
     slider(t('Зсув ←→', 'Shift ←→'), -50, 50, layer.shiftX, (v) => (layer.shiftX = v), 0),
     slider(t('Зсув ↑↓', 'Shift ↑↓'), -50, 50, layer.shiftY, (v) => (layer.shiftY = v), 0),

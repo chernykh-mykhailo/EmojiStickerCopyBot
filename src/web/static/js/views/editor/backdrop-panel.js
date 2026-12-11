@@ -16,18 +16,15 @@ const SHAPES = [
   ['square', t('Квадрат', 'Square')],
 ];
 
-const set = (key) => (v) => (editor.scene[key] = v);
-
-const blurSliders = (scene) => [
+const blurSliders = (scene, set = (key) => (v) => (scene[key] = v)) => [
   slider(t('Розмиття', 'Blur'), 0, 100, scene.bgBlur, set('bgBlur'), 75),
   slider(t('Наближення фону', 'Background zoom'), 100, 300, scene.bgZoom, set('bgZoom'), 150),
   slider(t('Затемнення', 'Darkening'), 0, 70, scene.bgShade, set('bgShade'), 18),
 ];
 
-export function backdropPanel() {
+export function backdropPanel(scene = editor.scene) {
   const box = h('div');
   const draw = () => {
-    const { scene } = editor;
     const apply = (changes) => {
       Object.assign(scene, changes);
       draw();

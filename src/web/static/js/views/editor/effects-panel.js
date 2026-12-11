@@ -7,16 +7,16 @@ import { STYLES } from './frame-controls.js';
 import { editor } from './state.js';
 
 /** A switch with its settings underneath, shown only while it is on. content: (redraw) => {colors, settings} */
-function effect(label, key, content) {
+function effect(scene, label, key, content) {
   const box = h('div', { class: 'effect' });
   const draw = () => {
-    const on = editor.scene[key];
+    const on = scene[key];
     const { colors = [], settings } = on ? content(draw) : { settings: [] };
     box.replaceChildren(
       h('div', { class: 'row' }, h('button', {
         class: on ? 'on' : '',
         onclick: () => {
-          editor.scene[key] = !on;
+          scene[key] = !on;
           draw();
         },
       }, label), ...colors),
@@ -27,11 +27,11 @@ function effect(label, key, content) {
   return box;
 }
 
-const set = (key) => (v) => (editor.scene[key] = v);
+const setter = (scene) => (key) => (v) => (scene[key] = v);
 
 /** Style chips and the color pickers that style uses; prefix: 'outline' | 'glow' */
-function styled(prefix, styles, redraw) {
-  const { scene } = editor;
+function styled(scene, prefix, styles, redraw) {
+  const set = setter(scene);
   const style = scene[`${prefix}Style`];
   const colors = style === 'rainbow' ? [] : [colorInput(scene[`${prefix}Color`], set(`${prefix}Color`))];
   if (style === 'gradient') colors.push(colorInput(scene[`${prefix}Color2`], set(`${prefix}Color2`)));
@@ -44,26 +44,26 @@ function styled(prefix, styles, redraw) {
 
 const GLOW_STYLES = STYLES.filter(([id]) => ['solid', 'gradient', 'rainbow'].includes(id));
 
-export function effectsPanel() {
-  const { scene } = editor;
+export function effectsPanel(scene = editor.scene) {
+  const set = setter(scene);
   return card(t('Ефекти', 'Effects'),
     chips(MOTION_OPTIONS, scene.motion, set('motion')),
     slider(t('Сила руху', 'Intensity'), 10, 100, scene.intensity, set('intensity')),
-    effect(t('Обводка', 'Outline'), 'outline', (redraw) => {
-      const { colors, picker } = styled('outline', STYLES, redraw);
+    effect(scene, t('Обводка', 'Outline'), 'outline', (redraw) => {
+      const { colors, picker } = styled(scene, 'outline', STYLES, redraw);
       return {
         colors,
         settings: [picker, slider(t('Товщина обводки', 'Outline width'), 2, 40, scene.outlineWidth, set('outlineWidth'), 14)],
       };
     }),
-    effect(t('Сяйво', 'Glow'), 'glow', (redraw) => {
-      const { colors, picker } = styled('glow', GLOW_STYLES, redraw);
+    effect(scene, t('Сяйво', 'Glow'), 'glow', (redraw) => {
+      const { colors, picker } = styled(scene, 'glow', GLOW_STYLES, redraw);
       return {
         colors,
         settings: [picker, slider(t('Розмір сяйва', 'Glow size'), 8, 90, scene.glowSize, set('glowSize'), 36)],
       };
     }),
-    effect(t('Тінь', 'Shadow'), 'shadow', () => ({
+    effect(scene, t('Тінь', 'Shadow'), 'shadow', () => ({
       settings: [
         slider(t('Розмиття тіні', 'Shadow blur'), 0, 50, scene.shadowBlur, set('shadowBlur'), 18),
         slider(t('Відступ тіні', 'Shadow offset'), 0, 40, scene.shadowOffset, set('shadowOffset'), 14),

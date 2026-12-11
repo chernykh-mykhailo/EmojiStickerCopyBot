@@ -36,14 +36,18 @@ button.tile.on { background: #232d12; }
 .tile small { position: absolute; left: 5px; bottom: 2px; font-size: 13px; }
 button.tile:disabled { opacity: .35; }
 
-.batch-shape { display: grid; gap: 8px; }
+.batch-settings { display: grid; gap: 10px; }
+/* a panel of the editor inside a fold needs no frame and title of its own */
+.fold-body .card { margin: 0; padding: 0; border: 0; background: none; }
+.fold-body .card > h2 { display: none; }
 
 /* Rarely needed sliders */
 .fine summary { padding: 6px 0; color: var(--muted); cursor: pointer; }
 .fine > * + * { margin-top: 10px; }
 
 /* How the picked stickers will look after the change */
-.cut-preview { max-height: 34vh; overflow-y: auto; }
+/* it stays on top while the settings below are scrolled */
+.cut-preview { position: sticky; top: -16px; z-index: 2; max-height: 32vh; overflow-y: auto; padding: 6px 0; background: var(--card); }
 .cut-preview canvas {
   width: 100%;
   aspect-ratio: 1;
