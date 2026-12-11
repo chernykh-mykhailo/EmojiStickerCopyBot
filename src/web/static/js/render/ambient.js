@@ -1,6 +1,7 @@
 // The picture itself, enlarged and blurred, like the sides of a vertical video on YouTube.
 // Blur is made by shrinking and enlarging: canvas filters do not work in every WebView.
 import { createCanvas, drawSource } from '../core/media.js';
+import { adjust } from './adjust.js';
 import { CANVAS_SIZE } from './scene.js';
 
 const SHARP = 128; // side of the copy at no blur
@@ -27,8 +28,9 @@ function blurred(image, amount) {
 
 /** A CANVAS_SIZE square made from the lowest picture of the scene, or null without one */
 export function ambientImage(scene, time) {
-  const source = scene.layers.map(pictureOf).find(Boolean);
-  if (!source) return null;
+  const layer = scene.layers.find(pictureOf);
+  if (!layer) return null;
+  const source = pictureOf(layer);
 
   // zoomed in, so that the transparent corners of a round picture stay outside
   const first = createCanvas(SHARP, SHARP);
@@ -37,7 +39,8 @@ export function ambientImage(scene, time) {
   const h = source.h * ratio;
   drawSource(first.getContext('2d'), source, time, (SHARP - w) / 2, (SHARP - h) / 2, w, h);
 
-  const small = blurred(first, scene.bgBlur ?? 75);
+  // the background is lit the same way as the picture in front of it
+  const small = blurred(adjust(first, layer), scene.bgBlur ?? 75);
 
   const result = createCanvas(CANVAS_SIZE, CANVAS_SIZE);
   const ctx = result.getContext('2d');

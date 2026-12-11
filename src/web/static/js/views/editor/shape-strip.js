@@ -12,8 +12,9 @@ function thumb(id) {
   return thumbs.get(id);
 }
 
-export function shapeStrip(layer, onChange) {
-  const options = [null, ...TEMPLATES.map(({ id }) => id)];
+/** layer: anything with a `crop` field; none: whether "no shape" can be chosen */
+export function shapeStrip(layer, onChange, { none = true } = {}) {
+  const options = [...(none ? [null] : []), ...TEMPLATES.map(({ id }) => id)];
   const strip = h('div', { class: 'strip shapes' }, options.map((id) => h('button', {
     class: layer.crop === id ? 'tile on' : 'tile',
     onclick: () => {

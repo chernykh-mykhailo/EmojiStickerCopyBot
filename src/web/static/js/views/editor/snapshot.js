@@ -1,5 +1,6 @@
 // Turning the editor scene into something IndexedDB can keep (pictures become PNG sprite sheets), and back
 import { createCanvas, loadImage, toBlob } from '../../core/media.js';
+import { ADJUST_KEYS } from '../../render/adjust.js';
 import { createScene, imageLayer, shapeLayer } from '../../render/scene.js';
 
 const SCENE_KEYS = [
@@ -11,6 +12,7 @@ const LAYER_KEYS = [
   'kind', 'x', 'y', 'size', 'angle', 'box', 'crop', 'shapeSize', 'round', 'zoom', 'shiftX', 'shiftY', 'frame', 'frameStyle', 'frameWidth', 'frameColor', 'frameColor2',
   'text', 'font', 'color', 'stroke', 'strokeWidth', 'template', 'fill', 'line',
   'keyOn', 'keyColor', 'keyTolerance', 'keyInner', 'smartOn', 'smartModel',
+  ...ADJUST_KEYS,
 ];
 
 /** A picture or animation as {sheet: PNG, frames, fps, w, h} */

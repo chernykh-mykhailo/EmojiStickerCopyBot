@@ -1,7 +1,8 @@
-// Folded sections of a picture layer: background removal and cropping to a shape
+// Folded sections of a picture layer: light, background removal and cropping to a shape
 import { slider } from '../../core/controls.js';
 import { h } from '../../core/dom.js';
 import { t } from '../../core/telegram.js';
+import { adjustControls } from '../adjust-controls.js';
 import { keyControls } from './cutout-controls.js';
 import { frameControls } from './frame-controls.js';
 import { shapeStrip } from './shape-strip.js';
@@ -30,6 +31,7 @@ const cropControls = (layer, onChange) => [
 
 export const imageFolds = (layer, onChange) => [
   h('div', { class: 'folds' },
+    fold(layer, 'light', t('☀️ Світло і колір', '☀️ Light and colour'), adjustControls(layer)),
     fold(layer, 'bg', t('🧽 Прибрати фон фото', '🧽 Remove photo background'), keyControls(layer, onChange)),
     fold(layer, 'crop', t('✂️ Форма і рамка', '✂️ Shape and frame'), cropControls(layer, onChange))),
 ];

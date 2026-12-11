@@ -1,6 +1,7 @@
 // Drawing of single layers and their bounds (used for dragging)
 import { createCanvas, drawSource } from '../core/media.js';
 import { findTemplate } from '../templates/index.js';
+import { adjust, isAdjusted } from './adjust.js';
 import { frameImage } from './frame.js';
 import { CANVAS_SIZE, shapeLayer } from './scene.js';
 import { shapeFit, shapeMask } from './shape-mask.js';
@@ -38,13 +39,20 @@ function photoInShape(template, layer, time) {
   return result;
 }
 
+/** The picture with its light and colour changed, drawn centered */
+function drawAdjusted(ctx, layer, time, w, h) {
+  const art = createCanvas(Math.round(w), Math.round(h));
+  drawSource(art.getContext('2d', { willReadFrequently: true }), layer.source, time, 0, 0, art.width, art.height);
+  ctx.drawImage(adjust(art, layer), -w / 2, -h / 2, w, h);
+}
+
 /** An image cut to a template silhouette (and optionally framed), drawn centered in a side x side square */
 function drawCropped(ctx, layer, time, side) {
   const template = findTemplate(layer.crop);
   // a round picture (a video note) is enlarged just enough to reach the corners of the shape
   const cover = layer.round ? Math.max(1, shapeFit(template).reach / ROUND_RADIUS) : 1;
   const base = { ...shapeLayer(layer.crop), photo: layer.source, fillSticker: true, shapeSize: layer.shapeSize, zoom: layer.zoom * cover, shiftX: layer.shiftX, shiftY: layer.shiftY };
-  const art = photoInShape(template, base, time);
+  const art = adjust(photoInShape(template, base, time), layer); // before the frame, which keeps its colour
   if (layer.frame) art.getContext('2d').drawImage(frameImage(layer), 0, 0);
   ctx.drawImage(art, -side / 2, -side / 2, side, side);
 }
@@ -76,6 +84,7 @@ const KINDS = {
     draw: (ctx, layer, time) => {
       const { w, h } = KINDS.image.size(ctx, layer);
       if (layer.crop) return drawCropped(ctx, layer, time, w);
+      if (isAdjusted(layer)) return drawAdjusted(ctx, layer, time, w, h);
       return drawSource(ctx, layer.source, time, -w / 2, -h / 2, w, h);
     },
   },

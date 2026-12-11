@@ -2,13 +2,9 @@
 import { api } from '../../core/api.js';
 import { card } from '../../core/controls.js';
 import { h } from '../../core/dom.js';
-import { stickerPreview } from '../../core/sticker-preview.js';
 import { askConfirm, t, tg } from '../../core/telegram.js';
 import { guard, toast } from '../../core/ui.js';
-import { openStickerSheet } from './sticker-sheet.js';
-
-const stickerTile = (sticker, onClick) =>
-  h('button', { class: 'tile', onclick: onClick }, stickerPreview(sticker), h('small', {}, sticker.emoji));
+import { stickerGrid } from './sticker-grid.js';
 
 export async function packDetail(name, { back, openEditor }) {
   const root = h('div');
@@ -38,10 +34,7 @@ export async function packDetail(name, { back, openEditor }) {
           h('button', { class: 'primary', onclick: rename }, '✓'),
         ),
       ),
-      card(t('Стікери: натисни, щоб змінити', 'Stickers: tap to edit'),
-        h('div', { class: 'grid' }, pack.stickers.map((sticker, index) =>
-          stickerTile(sticker, () => openStickerSheet(pack, index, { reload: load, openEditor })))),
-      ),
+      stickerGrid(pack, { reload: load, openEditor }),
       h('div', { class: 'row' },
         h('button', {
           class: 'grow primary',
