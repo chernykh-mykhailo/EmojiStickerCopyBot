@@ -1,4 +1,4 @@
-// One sticker of a pack, changed (shape, light) and put back in its place
+// Stickers of a pack, changed (shape, light): put back in their places or added next to them
 import { api } from '../../core/api.js';
 import { ADJUST_KEYS } from '../../render/adjust.js';
 import { uploadSticker } from '../../render/export.js';
@@ -27,8 +27,20 @@ async function patiently(action) {
   }
 }
 
-export async function changeSticker(pack, sticker, change) {
-  const scene = changedScene(await loadPackSticker(sticker), change);
-  const asset = await uploadSticker(scene, pack.type);
+const uploadChanged = async (pack, sticker, change) =>
+  uploadSticker(changedScene(await loadPackSticker(sticker), change), pack.type);
+
+export async function replaceSticker(pack, sticker, change) {
+  const asset = await uploadChanged(pack, sticker, change);
   await patiently(() => api(`/packs/${pack.name}/stickers/${sticker.uid}`, { method: 'PATCH', json: { asset } }));
+}
+
+/** Uploads changed copies and asks the bot to add them to the same pack; the originals stay */
+export async function addCopies(pack, stickers, change, onProgress) {
+  const items = [];
+  for (const sticker of stickers) {
+    onProgress(items.length);
+    items.push({ asset: await uploadChanged(pack, sticker, change), emojis: [sticker.emoji || '🙂'] });
+  }
+  await api('/publish', { method: 'POST', json: { type: pack.type, packName: pack.name, items } });
 }
