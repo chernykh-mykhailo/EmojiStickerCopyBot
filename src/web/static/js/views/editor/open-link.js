@@ -34,6 +34,12 @@ async function openSticker(packName, uid) {
   return (await openPackSticker(pack, sticker)) || t('Стікер у редакторі', 'The sticker is in the editor');
 }
 
+/** The pack to show, when the link asks for a whole pack and not one sticker of it */
+export function packFromLink() {
+  const query = new URLSearchParams(window.location.search);
+  return ['uid', 'note', 'clip'].some((key) => query.has(key)) ? null : query.get('pack');
+}
+
 /** Null for an ordinary start, otherwise a promise of the message to show once loaded */
 export function openFromLink() {
   const query = new URLSearchParams(window.location.search);

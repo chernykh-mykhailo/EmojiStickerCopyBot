@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 
 from aiogram import Bot
 
+from keyboards.studio_offer import finished_pack_keyboard
 from services.pack_service import PackService
 from services.stats_service import StatsService
 from web.background.track import remember_sticker, sticker_uids
@@ -97,6 +98,7 @@ async def _report(bot: Bot, job: PackJob, added: int, reason: str | None = None)
         job.user_id,
         job.language,
         key,
+        reply_markup=finished_pack_keyboard(job.language, job.name) if added else None,
         title=job.title,
         link=f"https://t.me/addstickers/{job.name}",
         added=added,

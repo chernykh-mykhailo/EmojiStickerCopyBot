@@ -17,7 +17,7 @@ from utils.l10n import l10n
 from utils.guest import guest_safe_reply, guest_safe_edit_text, guest_safe_answer
 from utils.image import ImageProcessor
 from keyboards.media_kind import format_prompt_key, media_kind, prompt_key
-from keyboards.studio_offer import added_message, sticker_ids
+from keyboards.studio_offer import added_message, sticker_ids, finished_pack_keyboard
 from utils.pack_link import pack_name_from
 from utils.caption_emoji import caption_emoji
 from keyboards.long_video import long_video, media_seconds
@@ -823,7 +823,7 @@ async def run_cloning(
             l10n.get_text(
                 locale, "create-success", title=target_title, name=target_name
             ),
-            reply_markup=get_open_pack_keyboard(locale, target_name),
+            reply_markup=finished_pack_keyboard(locale, target_name),
         )
         for name in continued:
             part = await container.resolve(StickerRepository).get_by_name(name)
@@ -835,7 +835,7 @@ async def run_cloning(
                     title=html.quote(part.title if part else target_title),
                     link=f"https://t.me/addstickers/{name}",
                 ),
-                reply_markup=get_open_pack_keyboard(locale, name),
+                reply_markup=finished_pack_keyboard(locale, name),
             )
     except Exception as e:
         logger.exception(f"Error during cloning: {e}")
@@ -1986,8 +1986,8 @@ async def finish_creation(callback: types.CallbackQuery, state: FSMContext, bot:
             title=data.get("pack_title"),
             name=full_name,
         ),
-        reply_markup=get_open_pack_keyboard(
-            callback.from_user.language_code, full_name
+        reply_markup=finished_pack_keyboard(
+            callback.from_user.language_code, full_name, callback.message
         ),
     )
     await state.clear()

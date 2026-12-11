@@ -78,6 +78,7 @@ btn-raw-sticker = 🖼 Стікер
 btn-raw-emoji = 😀 Емодзі
 msg-edit-note = Можете відредагувати в студії: форма, рамка, ефекти — і одразу видно, як виглядає.
 btn-edit-note = 🎨 Редагувати в студії
+btn-edit-pack = 🎨 Редагувати пак
 msg-select-target = 🎯 У який пак додати?
 msg-select-format = ✨ Оберіть формат для копіювання:
 msg-copy-mode-on = ⚡ <b>Режим копіювання активовано!</b>

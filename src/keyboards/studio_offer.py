@@ -1,4 +1,4 @@
-"""The "edit in Studio" button under a freshly added sticker"""
+"""The "edit in Studio" buttons under a freshly added sticker or a finished pack"""
 
 import logging
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
@@ -28,6 +28,20 @@ def _can_open_studio(message: types.Message | None) -> bool:
         and message.chat.type == "private"
         and not getattr(message, "guest_query_id", None)
     )
+
+
+def finished_pack_keyboard(
+    locale: str, pack_name: str, message: types.Message | None = None
+) -> InlineKeyboardMarkup:
+    """Open the pack, or edit it in the Studio. Without a message it goes to the user's own chat"""
+    markup = get_open_pack_keyboard(locale, pack_name)
+    if not (_can_open_studio(message) if message else config.webapp_url):
+        return markup
+    edit = InlineKeyboardButton(
+        text=l10n.get_text(locale, "btn-edit-pack"),
+        web_app=WebAppInfo(url=_editor_url({"pack": pack_name})),
+    )
+    return InlineKeyboardMarkup(inline_keyboard=[*markup.inline_keyboard, [edit]])
 
 
 async def sticker_ids(bot: Bot, pack_name: str) -> set[str] | None:

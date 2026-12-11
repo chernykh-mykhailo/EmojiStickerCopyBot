@@ -10,16 +10,19 @@ import { packDetail } from './detail.js';
 // Remembered while the app is open, so coming back from a pack keeps the choice
 let shown = 'all';
 
-export function packsView({ openEditor }) {
+/** openName: a pack to show right away, when the app was opened for it */
+export function packsView({ openEditor, openName }) {
   const root = h('div');
+
+  const showPack = async (name) => {
+    root.replaceChildren(await packDetail(name, { back: () => guard(showList), openEditor }));
+  };
 
   async function showList() {
     const { packs } = await api('/packs');
     const rows = packs.map((pack) => [pack.type, h('button', {
       class: 'pack',
-      onclick: () => guard(async () => {
-        root.replaceChildren(await packDetail(pack.name, { back: () => guard(showList), openEditor }));
-      }),
+      onclick: () => guard(() => showPack(pack.name)),
     },
     pack.title,
     h('span', {}, packIcon(pack.type), ` ${pack.count}`))]);
@@ -42,6 +45,14 @@ export function packsView({ openEditor }) {
     );
   }
 
-  guard(showList);
+  guard(async () => {
+    if (!openName) return showList();
+    try {
+      await showPack(openName);
+    } catch (error) {
+      await showList(); // e.g. removed since the message was sent
+      throw error;
+    }
+  });
   return [root];
 }

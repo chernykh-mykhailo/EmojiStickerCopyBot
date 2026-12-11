@@ -4,7 +4,7 @@ import { t, tg } from './core/telegram.js';
 import { guard, toast } from './core/ui.js';
 import { bannerView } from './views/banner/index.js';
 import { editorView } from './views/editor/index.js';
-import { openFromLink } from './views/editor/open-link.js';
+import { openFromLink, packFromLink } from './views/editor/open-link.js';
 import { lettersView } from './views/letters/index.js';
 import { packsView } from './views/packs/index.js';
 import { templatesView } from './views/templates.js';
@@ -14,8 +14,16 @@ const TABS = [
   { id: 'letters', icon: '🔤', label: t('Літери', 'Letters'), view: () => lettersView(() => open('letters')) },
   { id: 'editor', icon: '✨', label: t('Редактор', 'Editor'), view: () => editorView(() => open('editor')) },
   { id: 'banner', icon: '🎞', label: t('Банер', 'Banner'), view: () => bannerView(() => open('banner')) },
-  { id: 'packs', icon: '📦', label: t('Паки', 'Packs'), view: () => packsView({ openEditor: () => open('editor') }) },
+  { id: 'packs', icon: '📦', label: t('Паки', 'Packs'), view: () => packsView({ openEditor: () => open('editor'), openName: takeLinkedPack() }) },
 ];
+
+// "Edit the pack" under a message in the chat; used once, later visits show the list
+let linkedPack = packFromLink();
+function takeLinkedPack() {
+  const name = linkedPack;
+  linkedPack = null;
+  return name;
+}
 
 const nav = document.getElementById('tabs');
 
@@ -34,7 +42,7 @@ tg?.expand();
 if (tg?.isVersionAtLeast('7.7')) tg.disableVerticalSwipes(); // dragging must not close the app
 
 const fromLink = openFromLink();
-open(fromLink ? 'editor' : 'templates');
+open(fromLink ? 'editor' : linkedPack ? 'packs' : 'templates');
 if (fromLink) {
   const say = () => toast(t('Відкриваю в редакторі…', 'Opening in the editor…'));
   say();
