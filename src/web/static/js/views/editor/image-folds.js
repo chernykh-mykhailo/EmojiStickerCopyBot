@@ -3,6 +3,7 @@ import { slider } from '../../core/controls.js';
 import { h } from '../../core/dom.js';
 import { t } from '../../core/telegram.js';
 import { adjustControls } from '../adjust-controls.js';
+import { cornerControls } from '../corner-controls.js';
 import { keyControls } from './cutout-controls.js';
 import { frameControls } from './frame-controls.js';
 import { shapeStrip } from './shape-strip.js';
@@ -20,6 +21,7 @@ export function fold(layer, key, title, children) {
 const cropControls = (layer, onChange) => [
   ...shapeStrip(layer, onChange),
   ...(layer.crop ? [
+    ...cornerControls(layer, onChange),
     // the shape with its frame; the picture inside stays as it is
     slider(t('Розмір фігури', 'Shape size'), 40, 150, layer.shapeSize, (v) => (layer.shapeSize = v), 100),
     slider(t('Масштаб фото', 'Photo zoom'), 100, 400, layer.zoom, (v) => (layer.zoom = v), 100),

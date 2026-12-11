@@ -2,13 +2,13 @@
 import { createCanvas, drawSource } from '../core/media.js';
 import { findTemplate } from '../templates/index.js';
 import { adjust, isAdjusted } from './adjust.js';
+import { cornerZoom, fillCorners } from './corners.js';
 import { frameImage } from './frame.js';
 import { CANVAS_SIZE, shapeLayer } from './scene.js';
 import { shapeFit, shapeMask } from './shape-mask.js';
 import { drawFittedText, drawText, measureText } from './text.js';
 
 const TEXT_SIZE = 90;
-const ROUND_RADIUS = 248; // of a video note filling the canvas, see round_sheet on the server
 
 /** How far the picture is moved, in canvas pixels (layer.shiftX/Y are percents) */
 const shiftOf = (layer) => ({
@@ -26,13 +26,16 @@ function fit(source, box) {
 /** The photo, covering the whole canvas and cut to the template's silhouette */
 function photoInShape(template, layer, time) {
   const result = createCanvas(CANVAS_SIZE, CANVAS_SIZE);
-  const ctx = result.getContext('2d');
+  const ctx = result.getContext('2d', { willReadFrequently: isAdjusted(layer) });
   const { photo } = layer;
   const ratio = (Math.max(CANVAS_SIZE / photo.w, CANVAS_SIZE / photo.h) * layer.zoom) / 100;
   const w = photo.w * ratio;
   const h = photo.h * ratio;
   const { dx, dy } = shiftOf(layer);
-  drawSource(ctx, photo, time, (CANVAS_SIZE - w) / 2 + dx, (CANVAS_SIZE - h) / 2 + dy, w, h);
+  const place = { x: (CANVAS_SIZE - w) / 2 + dx, y: (CANVAS_SIZE - h) / 2 + dy, w, h };
+  drawSource(ctx, photo, time, place.x, place.y, w, h);
+  adjust(result, layer); // before the corners and the frame, which keep their colours
+  fillCorners(ctx, layer, place, time);
   ctx.globalCompositeOperation = 'destination-in';
   ctx.drawImage(shapeMask(template, layer, layer.shapeSize, layer.fillSticker), 0, 0);
   ctx.globalCompositeOperation = 'source-over';
@@ -49,10 +52,10 @@ function drawAdjusted(ctx, layer, time, w, h) {
 /** An image cut to a template silhouette (and optionally framed), drawn centered in a side x side square */
 function drawCropped(ctx, layer, time, side) {
   const template = findTemplate(layer.crop);
-  // a round picture (a video note) is enlarged just enough to reach the corners of the shape
-  const cover = layer.round ? Math.max(1, shapeFit(template).reach / ROUND_RADIUS) : 1;
-  const base = { ...shapeLayer(layer.crop), photo: layer.source, fillSticker: true, shapeSize: layer.shapeSize, zoom: layer.zoom * cover, shiftX: layer.shiftX, shiftY: layer.shiftY };
-  const art = adjust(photoInShape(template, base, time), layer); // before the frame, which keeps its colour
+  // a round picture may be enlarged just enough to reach the corners of the shape
+  const cover = cornerZoom(layer, shapeFit(template).reach);
+  const base = { ...layer, ...shapeLayer(layer.crop), photo: layer.source, fillSticker: true, shapeSize: layer.shapeSize, zoom: layer.zoom * cover, shiftX: layer.shiftX, shiftY: layer.shiftY };
+  const art = photoInShape(template, base, time);
   if (layer.frame) art.getContext('2d').drawImage(frameImage(layer), 0, 0);
   ctx.drawImage(art, -side / 2, -side / 2, side, side);
 }

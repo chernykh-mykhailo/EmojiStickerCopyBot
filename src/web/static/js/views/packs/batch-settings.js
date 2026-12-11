@@ -5,6 +5,7 @@ import { t } from '../../core/telegram.js';
 import { isAdjusted } from '../../render/adjust.js';
 import { CANVAS_SIZE, createScene, imageLayer } from '../../render/scene.js';
 import { adjustControls } from '../adjust-controls.js';
+import { cornerControls } from '../corner-controls.js';
 import { backdropPanel } from '../editor/backdrop-panel.js';
 import { effectsPanel } from '../editor/effects-panel.js';
 import { frameControls } from '../editor/frame-controls.js';
@@ -34,6 +35,7 @@ export function batchSettings({ layer, scene }, onInput) {
   function draw() {
     box.replaceChildren(
       ...shapeStrip(layer, draw),
+      ...(layer.crop ? cornerControls(layer, draw) : []),
       ...(layer.crop ? [range(layer, 'shapeSize', t('Розмір форми', 'Shape size'), 50, 150, DEFAULT_SIZE)] : []),
       ...adjustControls(layer),
       h('div', { class: 'folds' },
