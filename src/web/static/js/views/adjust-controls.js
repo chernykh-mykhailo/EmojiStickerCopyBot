@@ -3,7 +3,17 @@ import { slider } from '../core/controls.js';
 import { h } from '../core/dom.js';
 import { t } from '../core/telegram.js';
 
-const control = (settings, key, label, onInput) => slider(label, -100, 100, settings[key] || 0, (value) => {
+// far enough to turn a picture almost white or black. Below -100 contrast and
+// saturation would turn the colours inside out, so they only go further up.
+const RANGES = {
+  light: [-250, 250],
+  exposure: [-300, 300],
+  contrast: [-100, 300],
+  saturation: [-100, 300],
+  warmth: [-300, 300],
+};
+
+const control = (settings, key, label, onInput) => slider(label, ...RANGES[key], settings[key] || 0, (value) => {
   settings[key] = value;
   onInput?.();
 }, 0);

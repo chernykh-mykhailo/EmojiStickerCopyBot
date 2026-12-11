@@ -1,6 +1,6 @@
 // Light and colour of a picture. Done pixel by pixel: canvas filters do not work in every WebView.
 
-/** All from -100 to 100, 0 leaves the picture as it is */
+/** 0 leaves the picture as it is; the limits of each are in views/adjust-controls.js */
 export const ADJUST_KEYS = ['light', 'exposure', 'contrast', 'saturation', 'warmth'];
 
 export const isAdjusted = (settings) => ADJUST_KEYS.some((key) => settings[key]);
