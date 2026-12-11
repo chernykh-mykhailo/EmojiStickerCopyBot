@@ -1,5 +1,6 @@
 // The stickers of the batch above the editor: one row, or all of them on request.
 // Only the row follows the sliders live, the rest catch up once they stop.
+// Tapping one shows it large underneath, where layers can be dragged.
 import { telegramFile } from '../../core/api.js';
 import { h } from '../../core/dom.js';
 import { createCanvas, loadSource, withType } from '../../core/media.js';
@@ -26,6 +27,8 @@ export function batchStrip() {
     const button = h('button', {
       class: 'tile',
       onclick: () => guard(async () => {
+        // a second tap on the same one puts the large view away
+        batch.zoomed = !(batch.zoomed && batch.current === sticker.uid);
         const loading = showSticker(sticker);
         arrange();
         await loading;
@@ -62,17 +65,23 @@ export function batchStrip() {
       arrange();
     },
   });
+  const hint = h('span', { class: 'muted' });
   const element = h('div', { class: 'batch-strip' },
     h('div', { class: 'grid' }, items.map(({ button }) => button)),
     items.length > ROW ? toggle : null,
+    hint,
   );
 
   function arrange() {
     const visible = new Set(row());
     for (const item of items) {
       item.button.hidden = !batch.expanded && !visible.has(item);
-      item.button.classList.toggle('current', item.sticker.uid === batch.current);
+      item.button.classList.toggle('current', batch.zoomed && item.sticker.uid === batch.current);
     }
+    element.classList.toggle('zoomed', batch.zoomed);
+    hint.textContent = batch.zoomed
+      ? t('Тут можна рухати пальцем. Зміни підуть на всі', 'Drag things here. Changes go to all')
+      : t('Тицьни на стікер, щоб збільшити', 'Tap a sticker to enlarge it');
     element.classList.toggle('open', batch.expanded);
     toggle.textContent = batch.expanded
       ? t('▴ Згорнути', '▴ Less')

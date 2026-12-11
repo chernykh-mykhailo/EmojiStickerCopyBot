@@ -9,7 +9,7 @@ export async function startBatch(pack, stickers) {
   const layer = imageLayer(source, { box: CANVAS_SIZE, folds: { crop: true } });
   resetEditor();
   addLayer(layer);
-  editor.batch = { pack, stickers, layer, current: stickers[0].uid, expanded: false };
+  editor.batch = { pack, stickers, layer, current: stickers[0].uid, expanded: false, zoomed: false };
 }
 
 /** Shows another sticker of the batch in the editor */

@@ -76,10 +76,12 @@ export function batchActions(rerender) {
     h('div', { style: 'height:8px' }),
     h('button', {
       class: 'wide',
-      onclick: () => {
+      onclick: () => guard(async () => {
+        const sure = await askConfirm(t('Скасувати? Усі налаштування пропадуть.', 'Cancel? All the settings will be lost.'));
+        if (!sure) return;
         resetEditor();
         rerender();
-      },
+      }),
     }, t('Скасувати', 'Cancel')),
   ].filter(Boolean);
 }
