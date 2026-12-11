@@ -65,11 +65,17 @@ export function batchStrip() {
       arrange();
     },
   });
-  const hint = h('span', { class: 'muted' });
+  // next to each other, so they take one line: the hint, or the way back once enlarged
+  const hint = h('span', { class: 'muted' }, t('👆 збільшити', '👆 tap to zoom'));
+  const shrink = h('button', {
+    onclick: () => {
+      batch.zoomed = false;
+      arrange();
+    },
+  }, t('✕ Сховати велике', '✕ Hide the big one'));
   const element = h('div', { class: 'batch-strip' },
     h('div', { class: 'grid' }, items.map(({ button }) => button)),
-    items.length > ROW ? toggle : null,
-    hint,
+    h('div', { class: 'batch-row' }, items.length > ROW ? toggle : null, hint, shrink),
   );
 
   function arrange() {
@@ -79,9 +85,8 @@ export function batchStrip() {
       item.button.classList.toggle('current', batch.zoomed && item.sticker.uid === batch.current);
     }
     element.classList.toggle('zoomed', batch.zoomed);
-    hint.textContent = batch.zoomed
-      ? t('Тут можна рухати пальцем. Зміни підуть на всі', 'Drag things here. Changes go to all')
-      : t('Тицьни на стікер, щоб збільшити', 'Tap a sticker to enlarge it');
+    hint.hidden = batch.zoomed;
+    shrink.hidden = !batch.zoomed;
     element.classList.toggle('open', batch.expanded);
     toggle.textContent = batch.expanded
       ? t('▴ Згорнути', '▴ Less')
