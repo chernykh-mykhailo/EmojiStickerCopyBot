@@ -45,7 +45,7 @@ async function restore(entry) {
   await Promise.all(scene.layers.filter((l) => l.kind === 'image' && (l.keyOn || l.smartOn)).map((l) => rebuild(l)));
   const replacing = await findSticker(entry.target);
   Object.assign(editor, {
-    scene, selected: scene.layers.at(-1) ?? null, replacing, historyId: entry.id, target: entry.target ?? null, clip: null,
+    scene, selected: scene.layers.at(-1) ?? null, replacing, historyId: entry.id, target: entry.target ?? null, clip: null, batch: null,
   });
 }
 

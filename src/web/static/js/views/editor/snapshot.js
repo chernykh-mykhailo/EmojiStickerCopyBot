@@ -28,6 +28,9 @@ export async function unpackSource({ sheet, frames, fps, w, h }) {
 
 const pick = (layer) => Object.fromEntries(LAYER_KEYS.filter((key) => key in layer).map((key) => [key, layer[key]]));
 
+/** Changes whenever anything that can be set in the editor does */
+export const settingsKey = (scene) => JSON.stringify([SCENE_KEYS.map((key) => scene[key]), scene.layers.map(pick)]);
+
 async function packLayer(layer) {
   const packed = { ...pick(layer) };
   if (layer.kind === 'image') {

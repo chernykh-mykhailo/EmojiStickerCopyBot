@@ -3,7 +3,8 @@ import { card } from '../../core/controls.js';
 import { h } from '../../core/dom.js';
 import { stickerPreview } from '../../core/sticker-preview.js';
 import { t } from '../../core/telegram.js';
-import { openBatchSheet } from './batch-sheet.js';
+import { guard, toast } from '../../core/ui.js';
+import { startBatch } from '../batch/state.js';
 import { openStickerSheet } from './sticker-sheet.js';
 
 export function stickerGrid(pack, { reload, openEditor }) {
@@ -25,7 +26,11 @@ export function stickerGrid(pack, { reload, openEditor }) {
   // made once: picking redraws the grid, the pictures stay
   const previews = pack.stickers.map(stickerPreview);
 
-  const change = () => openBatchSheet(pack, pack.stickers.filter(({ uid }) => picked.has(uid)), { reload });
+  const change = () => guard(async () => {
+    toast(t('Відкриваю в редакторі…', 'Opening in the editor…'));
+    await startBatch(pack, pack.stickers.filter(({ uid }) => picked.has(uid)));
+    openEditor();
+  });
 
   const pickControls = () => {
     const all = picked.size === pack.stickers.length;
@@ -47,7 +52,7 @@ export function stickerGrid(pack, { reload, openEditor }) {
         }, t('Скасувати', 'Cancel')),
       ),
       h('button', { class: 'primary wide', disabled: !picked.size, onclick: change },
-        t(`✂️ Форма і світло (${picked.size})`, `✂️ Shape and light (${picked.size})`)),
+        t(`✂️ Редагувати вибрані (${picked.size})`, `✂️ Edit the picked (${picked.size})`)),
     ];
   };
 

@@ -7,9 +7,10 @@ import { cornerControls } from '../corner-controls.js';
 import { keyControls } from './cutout-controls.js';
 import { frameControls } from './frame-controls.js';
 import { shapeStrip } from './shape-strip.js';
+import { editor } from './state.js';
 
 /** A <details> that remembers on the layer whether it is open, because the panel is rebuilt on changes */
-export function fold(layer, key, title, children) {
+function fold(layer, key, title, children) {
   layer.folds ||= {};
   const box = h('details', { class: 'fold', open: !!layer.folds[key] },
     h('summary', {}, title),
@@ -34,6 +35,8 @@ const cropControls = (layer, onChange) => [
 export const imageFolds = (layer, onChange) => [
   h('div', { class: 'folds' },
     fold(layer, 'light', t('☀️ Світло і колір', '☀️ Light and colour'), adjustControls(layer)),
-    fold(layer, 'bg', t('🧽 Прибрати фон фото', '🧽 Remove photo background'), keyControls(layer, onChange)),
+    // a cut-out is made for one picture, it cannot be repeated on a batch
+    layer === editor.batch?.layer ? null
+      : fold(layer, 'bg', t('🧽 Прибрати фон фото', '🧽 Remove photo background'), keyControls(layer, onChange)),
     fold(layer, 'crop', t('✂️ Форма і рамка', '✂️ Shape and frame'), cropControls(layer, onChange))),
 ];

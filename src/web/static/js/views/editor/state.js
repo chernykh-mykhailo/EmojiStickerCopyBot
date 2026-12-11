@@ -8,6 +8,8 @@ export const editor = {
   replacing: null,
   /** the saved entry this work belongs to, so saving again updates it */
   historyId: null,
+  /** several stickers edited at once, see views/batch/state.js */
+  batch: null,
   /** the sticker this work was saved as before, kept with it in the history */
   target: null,
   /** {fileId, total, isRound, start, length, layer} while a part of a long video can be picked */
@@ -32,9 +34,9 @@ export function raiseLayer(layer) {
 export function editSticker(source, replacing) {
   editor.scene = createScene();
   addLayer(imageLayer(source, { box: CANVAS_SIZE }));
-  Object.assign(editor, { replacing, historyId: null, target: null, clip: null });
+  Object.assign(editor, { replacing, historyId: null, target: null, clip: null, batch: null });
 }
 
 export function resetEditor() {
-  Object.assign(editor, { scene: createScene(), selected: null, replacing: null, historyId: null, target: null, clip: null });
+  Object.assign(editor, { scene: createScene(), selected: null, replacing: null, historyId: null, target: null, clip: null, batch: null });
 }

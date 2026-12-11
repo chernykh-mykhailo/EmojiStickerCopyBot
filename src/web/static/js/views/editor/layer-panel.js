@@ -61,7 +61,9 @@ export function layerPanel(onChange) {
     slider(t('Поворот', 'Rotation'), -180, 180, layer.angle, (v) => (layer.angle = v), 0),
     h('div', { class: 'row' },
       h('button', { onclick: act(raiseLayer) }, t('⬆️ Наверх', '⬆️ To front')),
-      h('button', { class: 'danger', onclick: act(removeLayer) }, t('🗑 Видалити шар', '🗑 Delete layer')),
+      // the picture that differs from sticker to sticker has to stay
+      layer === editor.batch?.layer ? null
+        : h('button', { class: 'danger', onclick: act(removeLayer) }, t('🗑 Видалити шар', '🗑 Delete layer')),
     ),
     ...(layer.kind === 'image' ? imageFolds(layer, onChange) : []),
   );

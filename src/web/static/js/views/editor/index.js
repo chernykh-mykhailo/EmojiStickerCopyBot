@@ -3,6 +3,8 @@ import { h } from '../../core/dom.js';
 import { t } from '../../core/telegram.js';
 import { guard, toast } from '../../core/ui.js';
 import { uploadSticker } from '../../render/export.js';
+import { batchActions } from '../batch/actions.js';
+import { batchStrip } from '../batch/strip.js';
 import { openPublishSheet } from '../publish.js';
 import { addPanel } from './add-panel.js';
 import { backdropPanel } from './backdrop-panel.js';
@@ -90,6 +92,20 @@ export function editorView(rerender) {
       rerender();
     }),
   }, t('Очистити', 'Clear'));
+
+  if (editor.batch) {
+    const stage = createStage(refresh);
+    stage.prepend(batchStrip()); // pinned together with the preview
+    return [
+      h('h1', {}, t(`Стікерів: ${editor.batch.stickers.length}`, `${editor.batch.stickers.length} stickers`)),
+      stage,
+      addPanel(refresh),
+      panel,
+      backdropPanel(),
+      effectsPanel(),
+      ...batchActions(rerender),
+    ];
+  }
 
   return [
     h('h1', {}, editor.replacing ? t('Редагування стікера', 'Edit sticker') : t('Редактор', 'Editor')),
