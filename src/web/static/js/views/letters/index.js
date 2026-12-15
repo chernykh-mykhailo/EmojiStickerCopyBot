@@ -12,6 +12,7 @@ import { renderScene } from '../../render/render.js';
 import { openPublishSheet } from '../publish.js';
 import { lettersHistory, saveLetters } from './history.js';
 import { ALPHABETS, letterScene, style, STYLE_PRESETS, STYLE_PRESET_OPTIONS, TILE_COLORS } from './scene.js';
+import { wordsView } from './words.js';
 
 const THUMB = 96;
 const FONT_LABELS = {
@@ -26,7 +27,7 @@ const FONT_LABELS = {
   'Bebas Neue': '🎬 Poster',
 };
 
-export function lettersView(rerender) {
+function letterEditorView(rerender) {
   const strip = h('div', { class: 'strip letters-strip' });
   const visible = new Map();
   let animationFrame = 0;
@@ -225,4 +226,27 @@ export function lettersView(rerender) {
         }),
       }, t('Створити пак літер', 'Create letter pack'))),
   ];
+}
+
+/** One generator with a compact switch between alphabet and word batches. */
+export function lettersView(rerender) {
+  const root = h('div');
+  let mode = 'letters';
+  const switcher = chips(
+    [['letters', t('🔤 Літери', '🔤 Letters')], ['words', t('🔡 Слова', '🔡 Words')]],
+    mode,
+    (next) => {
+      mode = next;
+      draw();
+    },
+  );
+
+  const draw = () => {
+    root.replaceChildren(
+      h('div', { class: 'generator-switch' }, switcher),
+      ...(mode === 'letters' ? letterEditorView(rerender) : wordsView(rerender)),
+    );
+  };
+  draw();
+  return [root];
 }

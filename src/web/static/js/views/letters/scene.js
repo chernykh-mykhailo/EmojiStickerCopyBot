@@ -131,3 +131,18 @@ export function letterScene(char) {
   const { pixel, shadow, glow, glowColor, motion } = style;
   return { ...createScene(layers), pixel, shadow, glow, glowColor, motion };
 }
+
+export function wordScene(word) {
+  const layers = [];
+  if (style.tile !== 'none') layers.push(tileLayer(style.tile, style.tileColor));
+  layers.push(textLayer(word, {
+    font: style.font,
+    fit: true,
+    color: style.gradient ? (style.gradientColors || [style.color, style.color2]) : style.color,
+    gradientAnimation: style.gradientAnimation,
+    stroke: style.outlineGradient ? [style.outlineColor, style.outlineColor2] : style.outlineColor,
+    strokeWidth: style.outline * OUTLINE_UNIT,
+  }));
+  const { pixel, shadow, glow, glowColor, motion } = style;
+  return { ...createScene(layers), pixel, shadow, glow, glowColor, motion };
+}

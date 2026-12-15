@@ -10,6 +10,13 @@ import { drawFittedText, drawText, measureText } from './text.js';
 
 const TEXT_SIZE = 90;
 
+function textSize(ctx, layer) {
+  const wanted = layer.size || TEXT_SIZE;
+  if (!layer.fit) return wanted;
+  const width = measureText(ctx, layer.text, layer.font, wanted);
+  return Math.min(wanted, (CANVAS_SIZE * 0.86 * wanted) / Math.max(width, 1));
+}
+
 /** How far the picture is moved, in canvas pixels (layer.shiftX/Y are percents) */
 const shiftOf = (layer) => ({
   dx: (layer.shiftX * CANVAS_SIZE) / 100,
@@ -63,10 +70,10 @@ function drawCropped(ctx, layer, time, side) {
 const KINDS = {
   text: {
     size: (ctx, layer) => ({
-      w: measureText(ctx, layer.text, layer.font, TEXT_SIZE),
-      h: TEXT_SIZE * 1.15,
+      w: measureText(ctx, layer.text, layer.font, textSize(ctx, layer)),
+      h: textSize(ctx, layer) * 1.15,
     }),
-    draw: (ctx, layer, time) => drawText(ctx, layer.text, { ...layer, size: TEXT_SIZE }, 0, 0, time),
+    draw: (ctx, layer, time) => drawText(ctx, layer.text, { ...layer, size: textSize(ctx, layer) }, 0, 0, time),
   },
   /** A plain backdrop, e.g. for letters: circle or rounded square */
   tile: {
