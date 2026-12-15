@@ -69,8 +69,9 @@ export function lettersView(rerender) {
   const set = (key) => (value) => {
     style[key] = value;
     style.preset = null;
-    if (key === 'color') style.gradientColors = [value, style.color2];
-    if (key === 'color2') style.gradientColors = [style.color, value];
+    if (key === 'color') style.gradientColors = [value, ...style.gradientColors.slice(1)];
+    if (key === 'color2') style.gradientColors[style.gradientColors.length - 1] = value;
+    if (key === 'gradient') return rerender();
     redraw();
   };
   const preset = (name) => {
@@ -122,6 +123,48 @@ export function lettersView(rerender) {
     return button;
   }));
   const color = (key) => colorInput(style[key], set(key));
+  const gradientEditor = () => {
+    const preview = h('div', { class: 'gradient-preview' });
+    const stops = h('div', { class: 'gradient-stops' });
+    const updatePreview = () => {
+      preview.style.background = `linear-gradient(90deg, ${style.gradientColors.join(', ')})`;
+    };
+    const redrawStops = () => {
+      stops.replaceChildren(...style.gradientColors.map((value, index) => {
+        const input = colorInput(value, (next) => {
+          style.gradientColors[index] = next;
+          style.color = style.gradientColors[0];
+          style.color2 = style.gradientColors[style.gradientColors.length - 1];
+          updatePreview();
+          redraw();
+        });
+        return h('div', { class: 'gradient-stop' }, input,
+          h('button', {
+            class: 'gradient-remove',
+            disabled: style.gradientColors.length <= 2,
+            onclick: () => {
+              style.gradientColors.splice(index, 1);
+              style.color = style.gradientColors[0];
+              style.color2 = style.gradientColors[style.gradientColors.length - 1];
+              rerender();
+            },
+          }, '−'));
+      }));
+      updatePreview();
+    };
+    redrawStops();
+    return h('div', { class: 'gradient-editor' },
+      preview,
+      stops,
+      h('button', {
+        class: 'gradient-add',
+        onclick: () => {
+          style.gradientColors.splice(style.gradientColors.length - 1, 0, '#ff4d9d');
+          rerender();
+        },
+      }, t('＋ Додати колір', '＋ Add color')),
+    );
+  };
   const letterColors = style.preset
     ? h('div', {},
       h('div', { class: 'preset-palette' }, style.gradientColors.map((value) => {
@@ -132,8 +175,10 @@ export function lettersView(rerender) {
       h('span', { class: 'muted' }, t('Палітра готового стилю. Для власних кольорів прибери стиль.',
         'Ready style palette. Remove the style to choose your own colors.')),
     )
-    : h('div', { class: 'row' }, color('color'), color('color2'),
-      h('span', { class: 'muted' }, t('другий — для градієнта', 'second one is for the gradient')));
+    : style.gradient
+      ? gradientEditor()
+      : h('div', { class: 'row' }, color('color'),
+        h('span', { class: 'muted' }, t('Один колір літери', 'Single letter color')));
 
   const actions = h('div', { class: 'row' }, foldToggle(strip, t('Усі літери', 'All letters')));
 
