@@ -6,6 +6,7 @@ import { CANVAS_SIZE, duration } from './scene.js';
 
 const FPS = 15;
 const MAX_SECONDS = 2.9;
+const POSTER_TIME = 0.55;
 export const SIDES = { custom_emoji: 100, regular: 512 };
 
 async function renderFrames(scene, side) {
@@ -18,7 +19,9 @@ async function renderFrames(scene, side) {
 
   const frames = [];
   for (let i = 0; i < count; i += 1) {
-    renderScene(full.getContext('2d'), scene, i / FPS, CANVAS_SIZE);
+    // Start the loop on a visually strong frame. Telegram can show only the
+    // first frame when its own low-battery animation setting is enabled.
+    renderScene(full.getContext('2d'), scene, POSTER_TIME + i / FPS, CANVAS_SIZE);
     ctx.clearRect(0, 0, side, side);
     ctx.drawImage(full, 0, 0, side, side);
     frames.push(await toBlob(output));
