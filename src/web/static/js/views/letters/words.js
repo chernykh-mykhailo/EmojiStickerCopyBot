@@ -22,6 +22,7 @@ const PRESET_LABELS = {
   '🫧 Bounce': '🫧 Пружинка',
   '💡 Glowing font': '💡 Сяючий шрифт',
   '📼 Retro font': '📼 Ретро шрифт',
+  '🚉 Table board': '🚉 Табло',
 };
 
 export function wordsView(rerender) {

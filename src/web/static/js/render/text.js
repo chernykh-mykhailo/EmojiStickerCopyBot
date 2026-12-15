@@ -38,6 +38,21 @@ function paintFor(ctx, color, y, size, time = 0, animation = 'none') {
   return gradient;
 }
 
+function drawTableMarks(ctx, line, x, y, size, time) {
+  const width = ctx.measureText(line).width;
+  if (!width) return;
+  const phase = ((time % 1.8) + 1.8) % 1.8 / 1.8;
+  const sweep = y - size * 0.56 + phase * size * 1.12;
+  ctx.save();
+  ctx.globalAlpha = 0.34;
+  ctx.fillStyle = '#0b1118';
+  ctx.fillRect(x - width / 2, y - size * 0.035, width, size * 0.07);
+  ctx.globalAlpha = 0.3;
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(x - width / 2, sweep, width, Math.max(2, size * 0.025));
+  ctx.restore();
+}
+
 export function drawText(ctx, text, { font, size, color, stroke, strokeWidth, gradientAnimation = 'none' }, x, y, time = 0) {
   ctx.font = fontSpec(font, size);
   ctx.textAlign = 'center';
@@ -55,6 +70,7 @@ export function drawText(ctx, text, { font, size, color, stroke, strokeWidth, gr
     }
     ctx.fillStyle = paintFor(ctx, color, lineY, size, time, gradientAnimation);
     ctx.fillText(line, x, lineY);
+    if (gradientAnimation === 'table') drawTableMarks(ctx, line, x, lineY, size, time);
   });
 }
 

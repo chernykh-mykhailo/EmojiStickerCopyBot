@@ -83,13 +83,24 @@ const KINDS = {
   /** A plain backdrop, e.g. for letters: circle or rounded square */
   tile: {
     size: () => ({ w: CANVAS_SIZE, h: CANVAS_SIZE }),
-    draw: (ctx, layer) => {
+    draw: (ctx, layer, time) => {
       const half = CANVAS_SIZE / 2;
       ctx.fillStyle = layer.color;
       ctx.beginPath();
       if (layer.shape === 'circle') ctx.arc(0, 0, half - 20, 0, Math.PI * 2);
       else ctx.roundRect(-half + 20, -half + 20, CANVAS_SIZE - 40, CANVAS_SIZE - 40, 90);
       ctx.fill();
+      if (layer.shape === 'table') {
+        const edge = half - 20;
+        const width = CANVAS_SIZE - 40;
+        ctx.fillStyle = 'rgba(255,255,255,.16)';
+        ctx.fillRect(-edge, -edge + 5, width, 3);
+        ctx.fillStyle = 'rgba(0,0,0,.42)';
+        ctx.fillRect(-edge, -2, width, 5);
+        ctx.fillStyle = 'rgba(255,255,255,.12)';
+        const phase = ((time % 1.8) + 1.8) % 1.8 / 1.8;
+        ctx.fillRect(-edge, -edge + phase * width, width, 3);
+      }
     },
   },
   image: {

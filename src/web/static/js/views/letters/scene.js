@@ -99,6 +99,21 @@ export const STYLE_PRESETS = {
     outline: 3,
     outlineColor: '#1b1630',
   },
+  table: {
+    gradient: false,
+    gradientAnimation: 'table',
+    font: 'Teko',
+    color: '#f1f3e8',
+    color2: '#f1f3e8',
+    outline: 2,
+    outlineColor: '#0b1118',
+    outlineGradient: false,
+    glow: false,
+    shadow: true,
+    tile: 'table',
+    tileColor: '#27303a',
+    motion: 'none',
+  },
 };
 
 export const STYLE_PRESET_OPTIONS = [
@@ -112,6 +127,7 @@ export const STYLE_PRESET_OPTIONS = [
   ['bounce', '🫧 Bounce'],
   ['glowing', '💡 Glowing font'],
   ['retro', '📼 Retro font'],
+  ['table', '🚉 Table board'],
 ];
 
 export const style = {
@@ -132,7 +148,7 @@ export const style = {
   glow: false,
   glowColor: '#c6f24e',
   motion: 'none',
-  tile: 'none', // none | circle | square
+  tile: 'none', // none | circle | square | table
   tileColor: '#e63232',
 };
 
