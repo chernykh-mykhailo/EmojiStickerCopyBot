@@ -66,7 +66,9 @@ export function lettersView(rerender) {
     Object.assign(style, STYLE_PRESETS[name], { preset: name });
     style.color = style.gradientColors?.[0] || style.color;
     style.color2 = style.gradientColors?.[1] || style.color2;
-    redraw();
+    // Rebuild the controls too, so colors, gradient, glow and motion show the
+    // values that the selected preset actually applied.
+    rerender();
   };
   const clearPreset = () => {
     Object.assign(style, {
