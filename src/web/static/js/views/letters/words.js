@@ -11,26 +11,46 @@ import { STYLE_PRESETS, STYLE_PRESET_OPTIONS, style, wordScene } from './scene.j
 const MAX_WORDS = 120;
 const MAX_PREVIEW_WORDS = 20;
 const PREVIEW_SIZE = 112;
+const PRESET_LABELS = {
+  '🌈 Rainbow': '🌈 Веселка',
+  '💗 Pink shimmer': '💗 Рожевий відблиск',
+  '💎 Holographic': '💎 Голографія',
+  '🔥 Fire': '🔥 Вогонь',
+  '✨ Glitter': '✨ Блискітки',
+  '💜 Neon': '💜 Неон',
+  '🌊 Wave': '🌊 Хвиля',
+  '🫧 Bounce': '🫧 Пружинка',
+  '💡 Glowing font': '💡 Сяючий шрифт',
+  '📼 Retro font': '📼 Ретро шрифт',
+};
 
 export function wordsView(rerender) {
   const root = h('div');
+  let grouping = 'lines';
+  let packType = 'custom_emoji';
   const input = h('textarea', {
     rows: 5,
-    placeholder: t('Введи слова, кожне з нового рядка\nMEOW\nLOVE\nПРИВІТ',
-      'Enter one word per line\nMEOW\nLOVE\nHELLO'),
+    placeholder: t('Кожен рядок — окреме emoji\nMEOW\nLOVE\nПРИВІТ',
+      'One line = one emoji\nMEOW\nLOVE\nHELLO'),
   });
   const preview = h('div', { class: 'words-preview' });
   const status = h('span', { class: 'muted' });
   const submit = h('button', {
     class: 'primary wide',
-    onclick: () => guard(() => openPublishSheet(words().map(wordScene))),
-  }, t('Створити emoji-пак зі слів', 'Create word emoji pack'));
+    onclick: () => guard(() => openPublishSheet(words().map(wordScene), undefined, packType)),
+  }, t('Створити пак', 'Create pack'));
   let animationFrame = 0;
   let tiles = [];
   let redrawToken = 0;
 
-  const words = () => [...new Set(input.value.split(/\r?\n/).map((word) => word.trim()).filter(Boolean))]
-    .slice(0, MAX_WORDS);
+  const words = (limit = true) => {
+    const source = input.value.replace(/\r\n/g, '\n');
+    const items = grouping === 'blocks'
+      ? source.split(/\n\s*\n/).map((block) => block.split('\n').map((line) => line.trim()).filter(Boolean).join('\n'))
+      : source.split('\n').map((line) => line.trim());
+    const unique = [...new Set(items.filter(Boolean))];
+    return limit ? unique.slice(0, MAX_WORDS) : unique;
+  };
 
   const renderPreview = (time = 0.55) => {
     tiles.forEach(({ canvas, word }) => {
@@ -45,7 +65,7 @@ export function wordsView(rerender) {
   };
 
   const redraw = () => {
-    const raw = input.value.split(/\r?\n/).map((word) => word.trim()).filter(Boolean);
+    const raw = words(false);
     const list = words();
     const shown = list.slice(0, MAX_PREVIEW_WORDS);
     status.textContent = raw.length > MAX_WORDS || list.length > MAX_PREVIEW_WORDS
@@ -77,14 +97,29 @@ export function wordsView(rerender) {
   input.addEventListener('input', redraw);
   redraw();
 
+  const typePicker = chips([
+    ['custom_emoji', t('😀 Emoji', '😀 Emoji')],
+    ['regular', t('🎨 Стікери', '🎨 Stickers')],
+  ], packType, (type) => { packType = type; });
+  const groupingPicker = chips([
+    ['lines', t('Кожен рядок', 'Each line')],
+    ['blocks', t('Абзаци з переносами', 'Paragraphs with line breaks')],
+  ], grouping, (next) => {
+    grouping = next;
+    redraw();
+  });
+
   return [
     h('h1', {}, t('Слова', 'Words')),
-    card(t('Список слів', 'Word list'), input, status,
-      h('span', { class: 'muted' }, t('Кожне слово стане окремим анімованим emoji.',
-        'Each word becomes a separate animated emoji.'))),
+    card(t('Текст', 'Text'), groupingPicker, input, status,
+      h('span', { class: 'muted' }, t('У режимі «Абзаци» порожній рядок розділяє emoji, а звичайний перенос лишається всередині одного.',
+        'In “Paragraphs” mode, an empty line separates emoji; regular line breaks stay inside one.'))),
     h('div', { class: 'words-preview-wrap' }, preview),
+    card(t('Формат паку', 'Pack format'), typePicker,
+      h('span', { class: 'muted' }, t('Стікери можна створювати з тією ж анімацією та стилем.',
+        'Stickers use the same animation and style.'))),
     card(t('Готовий стиль', 'Ready style'), chips(
-      STYLE_PRESET_OPTIONS.map(([id, label]) => [id, label]), style.preset, applyPreset,
+      STYLE_PRESET_OPTIONS.map(([id, label]) => [id, t(PRESET_LABELS[label] || label, label)]), style.preset, applyPreset,
     )),
     card(t('Шрифт', 'Font'), chips(FONTS.map((font) => [font, font, `font-family:"${font}"`]), style.font, (font) => {
       style.font = font;

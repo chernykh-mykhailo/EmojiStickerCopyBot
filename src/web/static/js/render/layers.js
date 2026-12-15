@@ -6,15 +6,20 @@ import { cornerZoom, fillCorners } from './corners.js';
 import { frameImage } from './frame.js';
 import { CANVAS_SIZE, shapeLayer } from './scene.js';
 import { shapeFit, shapeMask } from './shape-mask.js';
-import { drawFittedText, drawText, measureText } from './text.js';
+import { drawFittedText, drawText, measureText, measureTextBlock } from './text.js';
 
 const TEXT_SIZE = 90;
 
 function textSize(ctx, layer) {
   const wanted = layer.size || TEXT_SIZE;
   if (!layer.fit) return wanted;
-  const width = measureText(ctx, layer.text, layer.font, wanted);
-  return Math.min(wanted, (CANVAS_SIZE * 0.86 * wanted) / Math.max(width, 1));
+  const { width, height } = measureTextBlock(ctx, layer.text, layer.font, wanted);
+  const scale = Math.min(
+    1,
+    (CANVAS_SIZE * 0.86) / Math.max(width, 1),
+    (CANVAS_SIZE * 0.86) / Math.max(height, 1),
+  );
+  return wanted * scale;
 }
 
 /** How far the picture is moved, in canvas pixels (layer.shiftX/Y are percents) */
@@ -71,7 +76,7 @@ const KINDS = {
   text: {
     size: (ctx, layer) => ({
       w: measureText(ctx, layer.text, layer.font, textSize(ctx, layer)),
-      h: textSize(ctx, layer) * 1.15,
+      h: measureTextBlock(ctx, layer.text, layer.font, textSize(ctx, layer)).height,
     }),
     draw: (ctx, layer, time) => drawText(ctx, layer.text, { ...layer, size: textSize(ctx, layer) }, 0, 0, time),
   },

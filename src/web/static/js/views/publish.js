@@ -35,9 +35,9 @@ function showQueued() {
 }
 
 /** onSent(assets) runs once the bot has accepted the stickers */
-export async function openPublishSheet(scenes, onSent) {
+export async function openPublishSheet(scenes, onSent, initialType = 'custom_emoji') {
   const { packs } = await api('/packs');
-  const form = { type: 'custom_emoji', packName: NEW_PACK };
+  const form = { type: initialType, packName: NEW_PACK };
 
   const title = h('input', { type: 'text', placeholder: t('Назва паку', 'Pack title'), maxLength: 50 });
   const emoji = h('input', { type: 'text', value: '⭐', maxLength: 16 });

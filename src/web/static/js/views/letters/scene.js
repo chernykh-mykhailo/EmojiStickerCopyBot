@@ -79,6 +79,26 @@ export const STYLE_PRESETS = {
     motion: 'jump',
     glow: false,
   },
+  glowing: {
+    gradient: true,
+    gradientColors: ['#00e5ff', '#ffffff', '#ff42d0', '#00e5ff'],
+    gradientAnimation: 'shimmer',
+    motion: 'pulse',
+    glow: true,
+    glowColor: '#00e5ff',
+    glowStyle: 'gradient',
+    glowColor2: '#ff42d0',
+  },
+  retro: {
+    gradient: true,
+    gradientColors: ['#ff3b30', '#ffd166', '#ff4fa3', '#5b5cf0'],
+    gradientAnimation: 'shimmer',
+    motion: 'none',
+    glow: true,
+    glowColor: '#ff4fa3',
+    outline: 3,
+    outlineColor: '#1b1630',
+  },
 };
 
 export const STYLE_PRESET_OPTIONS = [
@@ -90,6 +110,8 @@ export const STYLE_PRESET_OPTIONS = [
   ['neon', '💜 Neon'],
   ['wave', '🌊 Wave'],
   ['bounce', '🫧 Bounce'],
+  ['glowing', '💡 Glowing font'],
+  ['retro', '📼 Retro font'],
 ];
 
 export const style = {

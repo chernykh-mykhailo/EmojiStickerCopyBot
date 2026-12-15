@@ -29,6 +29,7 @@ const FONT_LABELS = {
 
 function letterEditorView(rerender) {
   const strip = h('div', { class: 'strip letters-strip' });
+  let packType = 'custom_emoji';
   const visible = new Map();
   let animationFrame = 0;
   let lastFrame = 0;
@@ -175,6 +176,10 @@ function letterEditorView(rerender) {
       h('span', { class: 'muted' }, t('Один колір літери', 'Single letter color')));
 
   const actions = h('div', { class: 'row' }, foldToggle(strip, t('Усі літери', 'All letters')));
+  const typePicker = chips([
+    ['custom_emoji', t('😀 Emoji', '😀 Emoji')],
+    ['regular', t('🎨 Стікери', '🎨 Stickers')],
+  ], packType, (type) => { packType = type; });
 
   redraw();
   return [
@@ -192,6 +197,8 @@ function letterEditorView(rerender) {
           '💜 Neon': '💜 Неон',
           '🌊 Wave': '🌊 Хвиля',
           '🫧 Bounce': '🫧 Пружинка',
+          '💡 Glowing font': '💡 Сяючий шрифт',
+          '📼 Retro font': '📼 Ретро шрифт',
         }[label] || label, label)]),
         style.preset,
         preset,
@@ -217,12 +224,15 @@ function letterEditorView(rerender) {
     card(t('Ефекти', 'Effects'),
       h('div', { class: 'row' }, toggle(t('Тінь', 'Shadow'), 'shadow'), toggle(t('Сяйво', 'Glow'), 'glow'), color('glowColor')),
       options('motion', MOTION_OPTIONS)),
+    card(t('Формат паку', 'Pack format'), typePicker,
+      h('span', { class: 'muted' }, t('Можна створити як emoji, так і звичайні анімовані стікери.',
+        'Create custom emoji or regular animated stickers.'))),
     h('div', { class: 'dock' },
       h('button', {
         class: 'primary wide',
         onclick: () => guard(async () => {
           await saveLetters().catch(console.error); // history is a bonus, never fail the publish
-          await openPublishSheet(ALPHABETS[style.alphabet].map(letterScene));
+          await openPublishSheet(ALPHABETS[style.alphabet].map(letterScene), undefined, packType);
         }),
       }, t('Створити пак літер', 'Create letter pack'))),
   ];

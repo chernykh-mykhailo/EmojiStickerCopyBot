@@ -2,7 +2,16 @@ const fontSpec = (font, size) => `900 ${size}px "${font}", Montserrat, sans-seri
 
 export function measureText(ctx, text, font, size) {
   ctx.font = fontSpec(font, size);
-  return ctx.measureText(text).width;
+  return String(text).split(/\r?\n/).reduce((width, line) =>
+    Math.max(width, ctx.measureText(line).width), 0);
+}
+
+export function measureTextBlock(ctx, text, font, size) {
+  const lines = String(text).split(/\r?\n/);
+  return {
+    width: measureText(ctx, text, font, size),
+    height: lines.length * size * 1.15,
+  };
 }
 
 // A color may be a [top, bottom] pair or a list of gradient stops. The
@@ -33,19 +42,25 @@ export function drawText(ctx, text, { font, size, color, stroke, strokeWidth, gr
   ctx.font = fontSpec(font, size);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  if (strokeWidth > 0) {
-    ctx.lineJoin = 'round';
-    ctx.lineWidth = strokeWidth * 2;
-    ctx.strokeStyle = paintFor(ctx, stroke, y, size, time, gradientAnimation);
-    ctx.strokeText(text, x, y);
-  }
-  ctx.fillStyle = paintFor(ctx, color, y, size, time, gradientAnimation);
-  ctx.fillText(text, x, y);
+  const lines = String(text).split(/\r?\n/);
+  const lineHeight = size * 1.15;
+  const firstY = y - ((lines.length - 1) * lineHeight) / 2;
+  lines.forEach((line, index) => {
+    const lineY = firstY + index * lineHeight;
+    if (strokeWidth > 0) {
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = strokeWidth * 2;
+      ctx.strokeStyle = paintFor(ctx, stroke, lineY, size, time, gradientAnimation);
+      ctx.strokeText(line, x, lineY);
+    }
+    ctx.fillStyle = paintFor(ctx, color, lineY, size, time, gradientAnimation);
+    ctx.fillText(line, x, lineY);
+  });
 }
 
 /** The biggest text that fits into a box */
 export function drawFittedText(ctx, text, font, color, box) {
-  const width = measureText(ctx, text, font, 100);
-  const size = Math.min(box.h, (100 * box.w) / Math.max(width, 1));
+  const { width, height } = measureTextBlock(ctx, text, font, 100);
+  const size = Math.min(box.h / (height / 100), (100 * box.w) / Math.max(width, 1));
   drawText(ctx, text, { font, size, color, strokeWidth: 0 }, box.x + box.w / 2, box.y + box.h / 2);
 }
