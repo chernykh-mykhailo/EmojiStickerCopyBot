@@ -5,27 +5,34 @@ export function measureText(ctx, text, font, size) {
   return ctx.measureText(text).width;
 }
 
-// a color may be a [top, bottom] pair
-function paintFor(ctx, color, y, size) {
+// A color may be a [top, bottom] pair or a list of gradient stops. The
+// animation is deliberately rendered in the browser so every exported frame
+// has the same look as the live preview.
+function paintFor(ctx, color, y, size, time = 0, animation = 'none') {
   if (!Array.isArray(color)) return color;
-  const [top, bottom] = color;
-  const gradient = ctx.createLinearGradient(0, y - size * 0.4, 0, y + size * 0.4);
-  gradient.addColorStop(0, top);
-  gradient.addColorStop(1, bottom);
+  const colors = color.length > 2 ? color : [color[0], color[1]];
+  const shimmer = animation === 'shimmer';
+  const rainbow = animation === 'rainbow';
+  const phase = ((time % 2) + 2) % 2 / 2;
+  const shift = (shimmer || rainbow) ? (phase * 2 - 0.5) * size * 2 : 0;
+  const gradient = (shimmer || rainbow)
+    ? ctx.createLinearGradient(-size + shift, y, size + shift, y)
+    : ctx.createLinearGradient(0, y - size * 0.4, 0, y + size * 0.4);
+  colors.forEach((stop, index) => gradient.addColorStop(index / (colors.length - 1), stop));
   return gradient;
 }
 
-export function drawText(ctx, text, { font, size, color, stroke, strokeWidth }, x, y) {
+export function drawText(ctx, text, { font, size, color, stroke, strokeWidth, gradientAnimation = 'none' }, x, y, time = 0) {
   ctx.font = fontSpec(font, size);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   if (strokeWidth > 0) {
     ctx.lineJoin = 'round';
     ctx.lineWidth = strokeWidth * 2;
-    ctx.strokeStyle = paintFor(ctx, stroke, y, size);
+    ctx.strokeStyle = paintFor(ctx, stroke, y, size, time, gradientAnimation);
     ctx.strokeText(text, x, y);
   }
-  ctx.fillStyle = paintFor(ctx, color, y, size);
+  ctx.fillStyle = paintFor(ctx, color, y, size, time, gradientAnimation);
   ctx.fillText(text, x, y);
 }
 

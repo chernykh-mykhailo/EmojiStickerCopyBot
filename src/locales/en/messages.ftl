@@ -126,6 +126,9 @@ msg-pack-renamed = ✅ Pack renamed: <a href="https://t.me/addstickers/{$name}">
 msg-web-pack-ready = ✅ The pack <b>{ $title }</b> is ready: <a href="{ $link }">open it</a>
 msg-web-pack-partial = ⚠️ Added { $added } of { $total } to <a href="{ $link }">{ $title }</a>. Reason: { $reason }
 msg-web-pack-failed = ❌ Could not build the pack <b>{ $title }</b>: { $reason }
+msg-web-merge-ready = ✅ Added { $moved } emojis from “{ $source }” to <a href="{ $link }">{ $title }</a>.
+msg-web-merge-partial = ⚠️ Moved { $moved } of { $total } emojis to <a href="{ $link }">{ $title }</a>. Reason: { $reason }
+msg-web-merge-failed = ❌ Could not merge the packs: { $reason }
 msg-web-banner-failed = ❌ Could not build the banner: { $reason }
 msg-studio = 🎨 <b>Studio</b>: templates, editor, banners and pack management.
 btn-studio = 🎨 Open the studio

@@ -2,6 +2,7 @@
 import { card, chips, colorInput } from '../../core/controls.js';
 import { h } from '../../core/dom.js';
 import { FONTS, loadFont } from '../../core/fonts.js';
+import { animate } from '../../core/animate.js';
 import { createCanvas } from '../../core/media.js';
 import { t } from '../../core/telegram.js';
 import { addPin } from '../../core/pin.js';
@@ -11,7 +12,7 @@ import { MOTION_OPTIONS } from '../../render/motion.js';
 import { renderScene } from '../../render/render.js';
 import { openPublishSheet } from '../publish.js';
 import { lettersHistory, saveLetters } from './history.js';
-import { ALPHABETS, letterScene, style, TILE_COLORS } from './scene.js';
+import { ALPHABETS, letterScene, style, STYLE_PRESETS, STYLE_PRESET_OPTIONS, TILE_COLORS } from './scene.js';
 
 const THUMB = 96;
 
@@ -22,12 +23,22 @@ export function lettersView(rerender) {
     await loadFont(style.font, chars.join(''));
     strip.replaceChildren(...chars.map((char) => {
       const canvas = createCanvas(THUMB, THUMB);
-      renderScene(canvas.getContext('2d'), letterScene(char), 0, THUMB);
+      const ctx = canvas.getContext('2d');
+      animate(canvas, (time) => renderScene(ctx, letterScene(char), time, THUMB));
       return h('div', { class: 'letter' }, canvas);
     }));
   };
   const set = (key) => (value) => {
     style[key] = value;
+    style.preset = null;
+    if (key === 'color') style.gradientColors = [value, style.color2];
+    if (key === 'color2') style.gradientColors = [style.color, value];
+    redraw();
+  };
+  const preset = (name) => {
+    Object.assign(style, STYLE_PRESETS[name], { preset: name });
+    style.color = style.gradientColors?.[0] || style.color;
+    style.color2 = style.gradientColors?.[1] || style.color2;
     redraw();
   };
   const options = (key, list) => chips(list, style[key], set(key));
@@ -57,6 +68,20 @@ export function lettersView(rerender) {
     h('h1', {}, t('Літери', 'Letters')),
     lettersHistory.panel(rerender),
     addPin(h('div', { class: 'pinned' }, strip, actions), 'letters', actions),
+    card(t('Готовий стиль', 'Ready style'), chips(
+      STYLE_PRESET_OPTIONS.map(([id, label]) => [id, t({
+        '🌈 Rainbow': '🌈 Веселка',
+        '💗 Pink shimmer': '💗 Рожевий відблиск',
+        '💎 Holographic': '💎 Голографія',
+        '🔥 Fire': '🔥 Вогонь',
+        '✨ Glitter': '✨ Блискітки',
+        '💜 Neon': '💜 Неон',
+        '🌊 Wave': '🌊 Хвиля',
+        '🫧 Bounce': '🫧 Пружинка',
+      }[label] || label, label)]),
+      style.preset,
+      preset,
+    )),
     card(t('Абетка', 'Alphabet'), options('alphabet', [['uk', 'Українська'], ['en', 'English']])),
     card(t('Шрифт', 'Font'), chips(FONTS.map((f) => [f, f, `font-family:"${f}"`]), style.font, set('font'))),
     card(t('Колір літери', 'Letter color'),

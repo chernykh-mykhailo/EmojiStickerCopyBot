@@ -3,19 +3,25 @@
 from aiohttp import web
 
 from database.models import StickerSet
-from web.context import BOT, PACKS, REPO
+from web.background.merge_job import merge_packs
+from web.context import BOT, JOBS, PACKS, REPO
+from web.errors import ApiError
 from web.lookup import owned_pack
 from web.params import read_json, title_field
 
 routes = web.RouteTableDef()
 
+PACK_LIMITS = {"custom_emoji": 200, "regular": 120}
+
 
 def pack_json(pack: StickerSet) -> dict:
+    pack_type = "custom_emoji" if pack.set_type == "custom_emoji" else "regular"
     return {
         "name": pack.name,
         "title": pack.title,
-        "type": "custom_emoji" if pack.set_type == "custom_emoji" else "regular",
+        "type": pack_type,
         "count": pack.sticker_count,
+        "limit": PACK_LIMITS[pack_type],
     }
 
 
@@ -58,3 +64,42 @@ async def forget_pack(request: web.Request):
     pack = await owned_pack(request)
     await request.app[PACKS].delete_pack(pack.name)
     return web.json_response({"ok": True})
+
+
+@routes.post("/api/packs/merge")
+async def merge(request: web.Request):
+    """Move one owned emoji pack into another, optionally splitting on Telegram's limit."""
+    body = await read_json(request)
+    source_name = str(body.get("sourceName", ""))
+    target_name = str(body.get("targetName", ""))
+    if not source_name or not target_name or source_name == target_name:
+        raise ApiError("Choose two different packs")
+
+    source = await owned_pack(request, source_name)
+    target = await owned_pack(request, target_name)
+    if source.set_type != "custom_emoji" or target.set_type != "custom_emoji":
+        raise ApiError("Only custom emoji packs can be merged")
+
+    source_set = await request.app[BOT].get_sticker_set(source.name)
+    target_set = await request.app[BOT].get_sticker_set(target.name)
+    allow_split = bool(body.get("allowSplit"))
+    total = len(source_set.stickers) + len(target_set.stickers)
+    if total > PACK_LIMITS["custom_emoji"] and not allow_split:
+        raise ApiError("The packs exceed the 200 emoji limit", 409)
+
+    request.app[JOBS].ensure_room(request["user_id"])
+    request.app[JOBS].start(
+        request["user_id"],
+        merge_packs(
+            request.app[BOT],
+            request.app[PACKS],
+            request.app[REPO],
+            request["user_id"],
+            request["language"],
+            source,
+            target,
+            source_set.stickers,
+            forget_source=bool(body.get("forgetSource")),
+        ),
+    )
+    return web.json_response({"accepted": True, "total": len(source_set.stickers)}, status=202)

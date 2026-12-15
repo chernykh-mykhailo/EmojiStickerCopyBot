@@ -125,6 +125,9 @@ msg-pack-renamed = ✅ Пак перейменовано: <a href="https://t.me/
 msg-web-pack-ready = ✅ Пак <b>{ $title }</b> готовий: <a href="{ $link }">відкрити</a>
 msg-web-pack-partial = ⚠️ У пак <a href="{ $link }">{ $title }</a> додано { $added } з { $total }. Причина: { $reason }
 msg-web-pack-failed = ❌ Не вдалося зібрати пак <b>{ $title }</b>: { $reason }
+msg-web-merge-ready = ✅ До паку <a href="{ $link }">{ $title }</a> додано { $moved } емодзі з паку «{ $source }».
+msg-web-merge-partial = ⚠️ До паку <a href="{ $link }">{ $title }</a> перенесено { $moved } з { $total } емодзі. Причина: { $reason }
+msg-web-merge-failed = ❌ Не вдалося об’єднати паки: { $reason }
 msg-web-banner-failed = ❌ Не вдалося зібрати банер: { $reason }
 msg-studio = 🎨 <b>Студія</b>: шаблони, редактор, банери та керування паками.
 btn-studio = 🎨 Відкрити студію

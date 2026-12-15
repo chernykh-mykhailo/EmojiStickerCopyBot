@@ -66,7 +66,7 @@ const KINDS = {
       w: measureText(ctx, layer.text, layer.font, TEXT_SIZE),
       h: TEXT_SIZE * 1.15,
     }),
-    draw: (ctx, layer) => drawText(ctx, layer.text, { ...layer, size: TEXT_SIZE }, 0, 0),
+    draw: (ctx, layer, time) => drawText(ctx, layer.text, { ...layer, size: TEXT_SIZE }, 0, 0, time),
   },
   /** A plain backdrop, e.g. for letters: circle or rounded square */
   tile: {

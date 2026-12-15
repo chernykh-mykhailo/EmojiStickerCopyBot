@@ -56,5 +56,8 @@ export function duration(scene) {
     .filter((source) => source && source.frames > 1)
     .map((source) => source.frames / source.fps);
   if (animated.length) return Math.max(...animated);
-  return scene.motion === 'none' ? 0 : MOTION_SECONDS;
+  const animatedGradient = scene.layers.some(
+    (layer) => layer.gradientAnimation && layer.gradientAnimation !== 'none',
+  );
+  return scene.motion === 'none' && !animatedGradient ? 0 : MOTION_SECONDS;
 }

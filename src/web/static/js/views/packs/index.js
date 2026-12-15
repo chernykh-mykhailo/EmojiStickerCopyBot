@@ -6,6 +6,7 @@ import { packIcon } from '../../core/pack-icon.js';
 import { t } from '../../core/telegram.js';
 import { guard } from '../../core/ui.js';
 import { packDetail } from './detail.js';
+import { openMergeSheet } from './merge.js';
 
 // Remembered while the app is open, so coming back from a pack keeps the choice
 let shown = 'all';
@@ -38,6 +39,9 @@ export function packsView({ openEditor, openName }) {
     root.replaceChildren(
       h('div', { class: 'list-head' },
         h('h1', {}, t('Мої паки', 'My packs')),
+        packs.filter((pack) => pack.type === 'custom_emoji').length >= 2
+          ? h('button', { class: 'primary', onclick: () => openMergeSheet(packs, showList) },
+            t('🔗 Об’єднати emoji', '🔗 Merge emoji')) : '',
         mixed ? chips([['all', t('Усі', 'All')], ['custom_emoji', packIcon('custom_emoji')], ['regular', packIcon('regular')]], shown, show) : ''),
       ...(rows.length ? rows.map(([, row]) => row) : [card(null, h('span', { class: 'muted' },
         t('Тут будуть твої паки. Почни з шаблонів або редактора.',
