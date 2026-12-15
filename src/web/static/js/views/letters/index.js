@@ -111,6 +111,18 @@ export function lettersView(rerender) {
     return button;
   }));
   const color = (key) => colorInput(style[key], set(key));
+  const letterColors = style.preset
+    ? h('div', {},
+      h('div', { class: 'preset-palette' }, style.gradientColors.map((value) => {
+        const swatch = h('span', { class: 'preset-color', title: value });
+        swatch.style.background = value;
+        return swatch;
+      })),
+      h('span', { class: 'muted' }, t('Палітра готового стилю. Для власних кольорів прибери стиль.',
+        'Ready style palette. Remove the style to choose your own colors.')),
+    )
+    : h('div', { class: 'row' }, color('color'), color('color2'),
+      h('span', { class: 'muted' }, t('другий — для градієнта', 'second one is for the gradient')));
 
   const actions = h('div', { class: 'row' }, foldToggle(strip, t('Усі літери', 'All letters')));
 
@@ -141,8 +153,7 @@ export function lettersView(rerender) {
     card(t('Шрифт', 'Font'), chips(FONTS.map((f) => [f, f, `font-family:"${f}"`]), style.font, set('font'))),
     card(t('Колір літери', 'Letter color'),
       options('gradient', [[false, t('Один колір', 'Solid')], [true, t('Градієнт', 'Gradient')]]),
-      h('div', { class: 'row' }, color('color'), color('color2'),
-        h('span', { class: 'muted' }, t('другий — для градієнта', 'second one is for the gradient')))),
+      letterColors),
     card(t('Обведення', 'Outline'),
       options('outline', [[0, t('Без', 'None')], [3, t('Тонке', 'Thin')], [6, t('Середнє', 'Medium')], [10, t('Товсте', 'Thick')]]),
       options('outlineGradient', [[false, t('Один колір', 'Solid')], [true, t('Градієнт', 'Gradient')]]),
