@@ -14,6 +14,17 @@ import { lettersHistory, saveLetters } from './history.js';
 import { ALPHABETS, letterScene, style, STYLE_PRESETS, STYLE_PRESET_OPTIONS, TILE_COLORS } from './scene.js';
 
 const THUMB = 96;
+const FONT_LABELS = {
+  Rye: '🎮 GTA-style',
+  'Alfa Slab One': '🧱 GTA Heavy',
+  'Black Ops One': '🎯 Action',
+  'Bowlby One SC': '🕹 Arcade',
+  Bungee: '🏁 Street',
+  'Russo One': '⚡ Racing',
+  Audiowide: '🚘 Future',
+  Teko: '📼 Tall display',
+  'Bebas Neue': '🎬 Poster',
+};
 
 export function lettersView(rerender) {
   const strip = h('div', { class: 'strip letters-strip' });
@@ -150,7 +161,7 @@ export function lettersView(rerender) {
         t('↶ Прибрати готовий стиль', '↶ Remove ready style')),
     ),
     card(t('Абетка', 'Alphabet'), options('alphabet', [['uk', 'Українська'], ['en', 'English']])),
-    card(t('Шрифт', 'Font'), chips(FONTS.map((f) => [f, f, `font-family:"${f}"`]), style.font, set('font'))),
+    card(t('Шрифт', 'Font'), chips(FONTS.map((f) => [f, FONT_LABELS[f] || f, `font-family:"${f}"`]), style.font, set('font'))),
     card(t('Колір літери', 'Letter color'),
       options('gradient', [[false, t('Один колір', 'Solid')], [true, t('Градієнт', 'Gradient')]]),
       letterColors),
