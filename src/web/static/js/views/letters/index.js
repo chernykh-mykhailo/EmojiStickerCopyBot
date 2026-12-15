@@ -2,7 +2,6 @@
 import { card, chips, colorInput } from '../../core/controls.js';
 import { h } from '../../core/dom.js';
 import { FONTS, loadFont } from '../../core/fonts.js';
-import { animate } from '../../core/animate.js';
 import { createCanvas } from '../../core/media.js';
 import { t } from '../../core/telegram.js';
 import { addPin } from '../../core/pin.js';
@@ -18,14 +17,42 @@ const THUMB = 96;
 
 export function lettersView(rerender) {
   const strip = h('div', { class: 'strip letters-strip' });
+  const visible = new Map();
+  let animationFrame = 0;
+  let lastFrame = 0;
+
+  const drawVisible = (now) => {
+    animationFrame = 0;
+    if (!strip.isConnected) return;
+    if (now - lastFrame >= 1000 / 15) {
+      lastFrame = now;
+      visible.forEach((char, tile) => {
+        const canvas = tile.firstElementChild;
+        renderScene(canvas.getContext('2d'), letterScene(char), now / 1000, THUMB);
+      });
+    }
+    if (visible.size) animationFrame = requestAnimationFrame(drawVisible);
+  };
+
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (entry.isIntersecting) visible.set(entry.target, entry.target.dataset.char);
+      else visible.delete(entry.target);
+    });
+    if (!animationFrame && visible.size) animationFrame = requestAnimationFrame(drawVisible);
+  }, { root: strip, threshold: 0.01 });
+
   const redraw = async () => {
     const chars = ALPHABETS[style.alphabet];
     await loadFont(style.font, chars.join(''));
+    observer.disconnect();
+    visible.clear();
     strip.replaceChildren(...chars.map((char) => {
       const canvas = createCanvas(THUMB, THUMB);
-      const ctx = canvas.getContext('2d');
-      animate(canvas, (time) => renderScene(ctx, letterScene(char), time, THUMB));
-      return h('div', { class: 'letter' }, canvas);
+      const tile = h('div', { class: 'letter' }, canvas);
+      tile.dataset.char = char;
+      observer.observe(tile);
+      return tile;
     }));
   };
   const set = (key) => (value) => {
