@@ -14,14 +14,16 @@ function paintFor(ctx, color, y, size, time = 0, animation = 'none') {
   const shimmer = animation === 'shimmer';
   const rainbow = animation === 'rainbow';
   const phase = ((time % 2) + 2) % 2 / 2;
-  // Keep the moving gradient wider than the glyph. The old range let the
-  // whole letter sit on one stop for part of the loop, which looked like a
-  // one-second pause on the first color.
+  // Rotate a wide, repeated gradient around the glyph. Rotation gives a
+  // seamless loop, so the first color never becomes a long frozen frame at
+  // the cycle boundary.
   const span = size * 4;
-  const shift = (shimmer || rainbow) ? (phase * 2 - 0.5) * size * 2 : 0;
+  const angle = Math.PI * 2 * phase + (shimmer ? Math.PI / 4 : 0);
+  const dx = Math.cos(angle) * span / 2;
+  const dy = Math.sin(angle) * span / 2;
   const movingColors = (shimmer || rainbow) ? [...colors, colors[0]] : colors;
   const gradient = (shimmer || rainbow)
-    ? ctx.createLinearGradient(-span / 2 + shift, y, span / 2 + shift, y)
+    ? ctx.createLinearGradient(-dx, y - dy, dx, y + dy)
     : ctx.createLinearGradient(0, y - size * 0.4, 0, y + size * 0.4);
   movingColors.forEach((stop, index) => gradient.addColorStop(index / (movingColors.length - 1), stop));
   return gradient;
