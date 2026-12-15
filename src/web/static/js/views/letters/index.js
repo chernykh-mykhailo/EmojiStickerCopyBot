@@ -98,7 +98,7 @@ export function lettersView(rerender) {
       glow: false,
       glowColor: '#c6f24e',
       motion: 'none',
-      tile: 'circle',
+      tile: 'none',
       tileColor: '#e63232',
     });
     rerender();

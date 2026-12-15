@@ -110,7 +110,7 @@ export const style = {
   glow: false,
   glowColor: '#c6f24e',
   motion: 'none',
-  tile: 'circle', // none | circle | square
+  tile: 'none', // none | circle | square
   tileColor: '#e63232',
 };
 
