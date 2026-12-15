@@ -68,6 +68,28 @@ export function lettersView(rerender) {
     style.color2 = style.gradientColors?.[1] || style.color2;
     redraw();
   };
+  const clearPreset = () => {
+    Object.assign(style, {
+      preset: null,
+      gradient: false,
+      gradientColors: ['#ffffff', '#ffd45c'],
+      gradientAnimation: 'none',
+      color: '#ffffff',
+      color2: '#ffd45c',
+      outline: 0,
+      outlineColor: '#111111',
+      outlineColor2: '#ff5fa8',
+      outlineGradient: false,
+      pixel: 0,
+      shadow: false,
+      glow: false,
+      glowColor: '#c6f24e',
+      motion: 'none',
+      tile: 'circle',
+      tileColor: '#e63232',
+    });
+    rerender();
+  };
   const options = (key, list) => chips(list, style[key], set(key));
 
   const toggle = (label, key) => {
@@ -95,20 +117,24 @@ export function lettersView(rerender) {
     h('h1', {}, t('Літери', 'Letters')),
     lettersHistory.panel(rerender),
     addPin(h('div', { class: 'pinned' }, strip, actions), 'letters', actions),
-    card(t('Готовий стиль', 'Ready style'), chips(
-      STYLE_PRESET_OPTIONS.map(([id, label]) => [id, t({
-        '🌈 Rainbow': '🌈 Веселка',
-        '💗 Pink shimmer': '💗 Рожевий відблиск',
-        '💎 Holographic': '💎 Голографія',
-        '🔥 Fire': '🔥 Вогонь',
-        '✨ Glitter': '✨ Блискітки',
-        '💜 Neon': '💜 Неон',
-        '🌊 Wave': '🌊 Хвиля',
-        '🫧 Bounce': '🫧 Пружинка',
-      }[label] || label, label)]),
-      style.preset,
-      preset,
-    )),
+    card(t('Готовий стиль', 'Ready style'),
+      chips(
+        STYLE_PRESET_OPTIONS.map(([id, label]) => [id, t({
+          '🌈 Rainbow': '🌈 Веселка',
+          '💗 Pink shimmer': '💗 Рожевий відблиск',
+          '💎 Holographic': '💎 Голографія',
+          '🔥 Fire': '🔥 Вогонь',
+          '✨ Glitter': '✨ Блискітки',
+          '💜 Neon': '💜 Неон',
+          '🌊 Wave': '🌊 Хвиля',
+          '🫧 Bounce': '🫧 Пружинка',
+        }[label] || label, label)]),
+        style.preset,
+        preset,
+      ),
+      h('button', { class: 'wide', onclick: clearPreset },
+        t('↶ Прибрати готовий стиль', '↶ Remove ready style')),
+    ),
     card(t('Абетка', 'Alphabet'), options('alphabet', [['uk', 'Українська'], ['en', 'English']])),
     card(t('Шрифт', 'Font'), chips(FONTS.map((f) => [f, f, `font-family:"${f}"`]), style.font, set('font'))),
     card(t('Колір літери', 'Letter color'),
