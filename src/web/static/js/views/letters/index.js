@@ -14,6 +14,7 @@ import { lettersHistory, saveLetters } from './history.js';
 import { ALPHABETS, letterScene, style, STYLE_PRESETS, STYLE_PRESET_OPTIONS, TILE_COLORS } from './scene.js';
 
 const THUMB = 96;
+const STATIC_PREVIEW_TIME = 0.55;
 const FONT_LABELS = {
   Rye: '🎮 GTA-style',
   'Alfa Slab One': '🧱 GTA Heavy',
@@ -29,20 +30,34 @@ const FONT_LABELS = {
 export function lettersView(rerender) {
   const strip = h('div', { class: 'strip letters-strip' });
   const visible = new Map();
+  let previewAnimations = !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   let animationFrame = 0;
   let lastFrame = 0;
+
+  const renderVisible = (time) => visible.forEach((char, tile) => {
+    const canvas = tile.firstElementChild;
+    renderScene(canvas.getContext('2d'), letterScene(char), time, THUMB);
+  });
+
+  const setPreviewMode = (enabled) => {
+    previewAnimations = enabled;
+    if (!enabled) {
+      if (animationFrame) cancelAnimationFrame(animationFrame);
+      animationFrame = 0;
+      renderVisible(STATIC_PREVIEW_TIME);
+    } else if (!animationFrame && visible.size) {
+      animationFrame = requestAnimationFrame(drawVisible);
+    }
+  };
 
   const drawVisible = (now) => {
     animationFrame = 0;
     if (!strip.isConnected) return;
     if (now - lastFrame >= 1000 / 15) {
       lastFrame = now;
-      visible.forEach((char, tile) => {
-        const canvas = tile.firstElementChild;
-        renderScene(canvas.getContext('2d'), letterScene(char), now / 1000, THUMB);
-      });
+      renderVisible(now / 1000);
     }
-    if (visible.size) animationFrame = requestAnimationFrame(drawVisible);
+    if (previewAnimations && visible.size) animationFrame = requestAnimationFrame(drawVisible);
   };
 
   const observer = new IntersectionObserver((entries) => {
@@ -50,8 +65,21 @@ export function lettersView(rerender) {
       if (entry.isIntersecting) visible.set(entry.target, entry.target.dataset.char);
       else visible.delete(entry.target);
     });
-    if (!animationFrame && visible.size) animationFrame = requestAnimationFrame(drawVisible);
+    if (!previewAnimations) renderVisible(STATIC_PREVIEW_TIME);
+    else if (!animationFrame && visible.size) animationFrame = requestAnimationFrame(drawVisible);
   }, { root: strip, threshold: 0.01 });
+
+  if (navigator.getBattery) {
+    navigator.getBattery().then((battery) => {
+      const updatePowerMode = () => setPreviewMode(
+        !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+          && (battery.charging || battery.level > 0.2),
+      );
+      battery.addEventListener('chargingchange', updatePowerMode);
+      battery.addEventListener('levelchange', updatePowerMode);
+      updatePowerMode();
+    }).catch(() => {});
+  }
 
   const redraw = async () => {
     const chars = ALPHABETS[style.alphabet];
