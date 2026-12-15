@@ -89,8 +89,6 @@ input[type=color] {
 
 button.swatch { width: 38px; height: 38px; flex: none; padding: 0; border-radius: 50%; border-width: 2px; }
 
-.preset-palette { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
-.preset-color { width: 38px; height: 38px; flex: none; border-radius: 50%; border: 2px solid var(--line); box-shadow: 0 2px 8px rgba(0, 0, 0, .25); }
 .gradient-preview { width: 100%; height: 18px; border-radius: 10px; border: 1px solid var(--line); margin: 8px 0 10px; }
 .gradient-stops { display: flex; flex-wrap: wrap; gap: 8px; }
 .gradient-stop { display: flex; align-items: center; gap: 4px; }

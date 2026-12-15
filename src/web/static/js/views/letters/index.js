@@ -68,7 +68,6 @@ export function lettersView(rerender) {
   };
   const set = (key) => (value) => {
     style[key] = value;
-    style.preset = null;
     if (key === 'color') style.gradientColors = [value, ...style.gradientColors.slice(1)];
     if (key === 'color2') style.gradientColors[style.gradientColors.length - 1] = value;
     if (key === 'gradient') return rerender();
@@ -154,6 +153,10 @@ export function lettersView(rerender) {
     };
     redrawStops();
     return h('div', { class: 'gradient-editor' },
+      style.preset
+        ? h('span', { class: 'muted' }, t('Початкові кольори готового стилю — їх можна змінювати.',
+          'Starting colors from the ready style — you can edit them.'))
+        : null,
       preview,
       stops,
       h('button', {
@@ -165,20 +168,10 @@ export function lettersView(rerender) {
       }, t('＋ Додати колір', '＋ Add color')),
     );
   };
-  const letterColors = style.preset
-    ? h('div', {},
-      h('div', { class: 'preset-palette' }, style.gradientColors.map((value) => {
-        const swatch = h('span', { class: 'preset-color', title: value });
-        swatch.style.background = value;
-        return swatch;
-      })),
-      h('span', { class: 'muted' }, t('Палітра готового стилю. Для власних кольорів прибери стиль.',
-        'Ready style palette. Remove the style to choose your own colors.')),
-    )
-    : style.gradient
-      ? gradientEditor()
-      : h('div', { class: 'row' }, color('color'),
-        h('span', { class: 'muted' }, t('Один колір літери', 'Single letter color')));
+  const letterColors = style.gradient
+    ? gradientEditor()
+    : h('div', { class: 'row' }, color('color'),
+      h('span', { class: 'muted' }, t('Один колір літери', 'Single letter color')));
 
   const actions = h('div', { class: 'row' }, foldToggle(strip, t('Усі літери', 'All letters')));
 
