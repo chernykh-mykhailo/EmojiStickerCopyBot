@@ -98,7 +98,7 @@ const KINDS = {
         ctx.fillStyle = 'rgba(0,0,0,.42)';
         ctx.fillRect(-edge, -2, width, 5);
         ctx.fillStyle = 'rgba(255,255,255,.12)';
-        const phase = ((time % 1.8) + 1.8) % 1.8 / 1.8;
+        const phase = ((time % 2) + 2) % 2 / 2;
         ctx.fillRect(-edge, -edge + phase * width, width, 3);
       }
     },
