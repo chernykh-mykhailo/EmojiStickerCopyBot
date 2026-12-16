@@ -206,12 +206,15 @@ export function letterScene(char) {
   return { ...createScene(layers), pixel, shadow, glow, glowColor, motion };
 }
 
-export function wordScene(word) {
+export function wordScene(word, scale = 1) {
   const layers = [];
   if (style.tile !== 'none') layers.push(tileLayer(style.tile, style.tileColor));
   layers.push(textLayer(word, {
     font: style.font,
     fit: true,
+    // Fit using a large source size, then apply the per-word layer scale.
+    fontSize: 400,
+    size: 100 * scale,
     tableBoard: style.gradientAnimation === 'table',
     color: style.gradient ? (style.gradientColors || [style.color, style.color2]) : style.color,
     gradientAnimation: style.gradientAnimation,
