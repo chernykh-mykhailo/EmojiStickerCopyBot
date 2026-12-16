@@ -1,17 +1,18 @@
 // Batch word emoji generator inside the letters generator
-import { card, chips } from '../../core/controls.js';
+import { card, chips, colorInput } from '../../core/controls.js';
 import { h } from '../../core/dom.js';
 import { FONTS, loadFont } from '../../core/fonts.js';
 import { addPin } from '../../core/pin.js';
 import { t } from '../../core/telegram.js';
 import { guard } from '../../core/ui.js';
+import { MOTION_OPTIONS } from '../../render/motion.js';
 import { renderScene } from '../../render/render.js';
 import { openPublishSheet } from '../publish.js';
-import { applyStylePreset, STYLE_PRESET_OPTIONS, style, wordScene } from './scene.js';
+import { applyStylePreset, STYLE_PRESET_OPTIONS, style, TILE_COLORS, wordScene } from './scene.js';
 
 const MAX_WORDS = 120;
 const MAX_PREVIEW_WORDS = 20;
-const PREVIEW_SIZE = 76;
+const PREVIEW_SIZE = 96;
 const PRESET_LABELS = {
   '🌈 Rainbow': '🌈 Веселка',
   '💗 Pink shimmer': '💗 Рожевий відблиск',
@@ -99,6 +100,26 @@ export function wordsView(rerender) {
     redraw();
   };
 
+  const set = (key) => (value) => {
+    style[key] = value;
+    if (key === 'color') style.gradientColors[0] = value;
+    if (key === 'color2') style.gradientColors[style.gradientColors.length - 1] = value;
+    redraw();
+  };
+  const options = (key, values) => chips(values, style[key], set(key));
+  const color = (key) => colorInput(style[key], set(key));
+  const toggle = (label, key) => {
+    const button = h('button', {
+      class: style[key] ? 'on' : '',
+      onclick: () => {
+        style[key] = !style[key];
+        button.classList.toggle('on', style[key]);
+        redraw();
+      },
+    }, label);
+    return button;
+  };
+
   input.addEventListener('input', redraw);
   redraw();
 
@@ -130,6 +151,32 @@ export function wordsView(rerender) {
       style.font = font;
       redraw();
     })),
+    card(t('Колір тексту', 'Text color'),
+      options('gradient', [[false, t('Один колір', 'Solid')], [true, t('Градієнт', 'Gradient')]]),
+      style.gradient
+        ? h('div', { class: 'row' }, color('color'), color('color2'),
+          h('span', { class: 'muted' }, t('Перший і останній кольори градієнта', 'First and last gradient colors')))
+        : h('div', { class: 'row' }, color('color')),
+      options('gradientAnimation', [
+        ['none', t('Статичний', 'Static')],
+        ['shimmer', t('Відблиск', 'Shimmer')],
+        ['rainbow', t('Веселка', 'Rainbow')],
+      ])),
+    card(t('Контур', 'Outline'),
+      options('outline', [[0, t('Без', 'Off')], [3, t('Тонкий', 'Thin')], [6, t('Середній', 'Medium')], [10, t('Товстий', 'Thick')]]),
+      h('div', { class: 'row' }, color('outlineColor'))),
+    card(t('Фон символу', 'Character background'),
+      options('tile', [['none', t('Без фону', 'None')], ['circle', t('Коло', 'Circle')], ['square', t('Квадрат', 'Square')], ['table', t('Табло', 'Board')]]),
+      h('div', { class: 'row' }, TILE_COLORS.map((value) => h('button', {
+        class: 'swatch',
+        style: `background:${value}`,
+        title: value,
+        onclick: () => set('tileColor')(value),
+      })), color('tileColor'))),
+    card(t('Ефекти', 'Effects'),
+      h('div', { class: 'row' }, toggle(t('Тінь', 'Shadow'), 'shadow'), toggle(t('Сяйво', 'Glow'), 'glow'), color('glowColor')),
+      options('pixel', [[0, t('Без пікселів', 'Smooth')], [24, t('Крупні', 'Large')], [40, t('Середні', 'Medium')], [64, t('Дрібні', 'Small')]]),
+      options('motion', MOTION_OPTIONS)),
     h('div', { class: 'dock' }, submit),
   ];
 }
