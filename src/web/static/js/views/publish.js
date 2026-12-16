@@ -13,7 +13,7 @@ const NEW_PACK = '';
 async function publish(scenes, { type, packName, title, emojis, project }, onProgress) {
   const items = [];
   for (const scene of scenes) {
-    items.push({ asset: await uploadSticker(scene, type), emojis });
+    items.push({ asset: await uploadSticker(scene, type, project?.outputFormat || 'webm'), emojis });
     onProgress(items.length);
   }
   await api('/publish', { method: 'POST', json: { type, packName, title, items, project } });

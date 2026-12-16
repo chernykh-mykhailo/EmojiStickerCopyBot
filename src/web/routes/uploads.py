@@ -7,13 +7,32 @@ from aiohttp import web
 from web import media
 from web.context import ASSETS, CUTOUTS, ENCODER, HEAVY, STATS
 from web.errors import ApiError
-from web.params import int_field, read_form, sticker_type_field
+from web.media.errors import MediaError
+from web.params import int_field, read_form, read_json, sticker_type_field
 from web.timing import timed_slot
 
 routes = web.RouteTableDef()
 
 MAX_STICKER_FRAMES = 90
 MAX_SOURCE_BYTES = 20 * 1024 * 1024
+
+
+@routes.post("/api/assets/tgs")
+async def create_tgs_asset(request: web.Request):
+    """Accept a vector Lottie composition and store its gzipped TGS bytes."""
+    body = await read_json(request)
+    sticker_type = sticker_type_field(body)
+    try:
+        data = await asyncio.to_thread(media.encode_tgs_sticker, body.get("animation"), sticker_type)
+    except MediaError as error:
+        raise ApiError(str(error))
+
+    async def ready():
+        return data
+
+    task = asyncio.create_task(ready())
+    asset_id = request.app[ASSETS].add(request["user_id"], task, "animated")
+    return web.json_response({"asset": asset_id, "format": "animated"})
 
 
 @routes.post("/api/assets")

@@ -232,3 +232,20 @@ export function wordScene(word, scale = 1, position = {}) {
   const { pixel, shadow, shadowOpacity, shadowBlur, glow, glowColor, glowSize, glowOpacity, motionIntensity, motion } = style;
   return { ...createScene(layers), pixel, shadow, shadowOpacity, shadowBlur, glow, glowColor, glowSize, glowOpacity, intensity: motionIntensity, motion };
 }
+
+/** Render the vector-friendly subset used by TGS so the live preview matches its export. */
+export function tgsPreviewScene(scene) {
+  return {
+    ...scene,
+    glow: false,
+    shadow: false,
+    pixel: 0,
+    motion: scene.motion === 'wave' ? 'float' : scene.motion,
+    layers: scene.layers.map((layer) => ({
+      ...layer,
+      shape: layer.kind === 'tile' && layer.shape === 'table' ? 'square' : layer.shape,
+      gradientAnimation: layer.kind === 'text' ? 'none' : layer.gradientAnimation,
+      stroke: Array.isArray(layer.stroke) ? layer.stroke[0] : layer.stroke,
+    })),
+  };
+}

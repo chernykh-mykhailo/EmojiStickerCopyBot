@@ -49,6 +49,10 @@ export async function packDetail(name, { back, openEditor, openGenerator }) {
           }, pack.generatorProject.mode === 'letters'
             ? t('🔤 Відкрити проєкт літер', '🔤 Open letter project')
             : t('🔡 Відкрити проєкт слів', '🔡 Open word project')) : null,
+          pack.generatorProject && pack.generatorProject.outputFormat !== 'tgs' ? h('button', {
+            class: 'wide',
+            onclick: () => { closeSheet(); openGenerator(pack, { ...pack.generatorProject, outputFormat: 'tgs' }); },
+          }, t('✨ Створити TGS-версію', '✨ Create a TGS version')) : null,
           pack.generatorProject ? h('span', { class: 'muted' }, t(
             'Відновить текст і стиль генератора. Звичайний редактор відкриває окремі стікери.',
             'Restores the generator text and style. The standard editor opens individual stickers.',

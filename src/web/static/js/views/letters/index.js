@@ -11,7 +11,7 @@ import { MOTION_OPTIONS } from '../../render/motion.js';
 import { renderScene } from '../../render/render.js';
 import { openPublishSheet } from '../publish.js';
 import { lettersHistory, saveLetters } from './history.js';
-import { ALPHABETS, applyStylePreset, letterScene, style, STYLE_PRESET_OPTIONS, TILE_COLORS } from './scene.js';
+import { ALPHABETS, applyStylePreset, letterScene, style, STYLE_PRESET_OPTIONS, TILE_COLORS, tgsPreviewScene } from './scene.js';
 import { wordsView } from './words.js';
 
 const THUMB = 96;
@@ -27,10 +27,11 @@ const FONT_LABELS = {
   'Bebas Neue': '🎬 Poster',
 };
 
-function letterEditorView(rerender, start = null) {
+function letterEditorView(rerender, start = null, onFormatChange = () => {}) {
   const strip = h('div', { class: 'strip letters-strip' });
   if (start?.project?.settings) Object.assign(style, start.project.settings);
   let packType = start?.target?.type || 'custom_emoji';
+  let outputFormat = start?.project?.outputFormat || 'webm';
   const visible = new Map();
   let animationFrame = 0;
   let lastFrame = 0;
@@ -42,7 +43,8 @@ function letterEditorView(rerender, start = null) {
       lastFrame = now;
       visible.forEach((char, tile) => {
         const canvas = tile.firstElementChild;
-        renderScene(canvas.getContext('2d'), letterScene(char), now / 1000, THUMB);
+        const scene = letterScene(char);
+        renderScene(canvas.getContext('2d'), outputFormat === 'tgs' ? tgsPreviewScene(scene) : scene, now / 1000, THUMB);
       });
     }
     if (visible.size) animationFrame = requestAnimationFrame(drawVisible);
@@ -189,6 +191,18 @@ function letterEditorView(rerender, start = null) {
     ['custom_emoji', t('😀 Emoji', '😀 Emoji')],
     ['regular', t('🎨 Стікери', '🎨 Stickers')],
   ], packType, (type) => { packType = type; });
+  const outputDescription = h('span', { class: 'muted' });
+  const updateOutputDescription = () => {
+    outputDescription.textContent = outputFormat === 'tgs'
+      ? t('TGS зберігає текст як вектор і лишає контур та простий рух. Сяйво, тінь, пікселі й анімований градієнт спрощуються. Ліміт Telegram — 64 КБ.',
+        'TGS keeps text as vector paths, with outline and simple motion. Glow, shadow, pixelation and animated gradients are simplified. Telegram limit: 64 KB.')
+      : t('WebM зберігає всі ефекти, але текст у ньому растровий.',
+        'WebM keeps all effects, but its text is rasterized.');
+  };
+  updateOutputDescription();
+  const outputPicker = chips([
+    ['webm', '🎞 WebM'], ['tgs', '✨ TGS'],
+  ], outputFormat, (format) => { outputFormat = format; onFormatChange(format); updateOutputDescription(); });
 
   redraw();
   return [
@@ -245,24 +259,28 @@ function letterEditorView(rerender, start = null) {
     card(t('Формат паку', 'Pack format'), typePicker,
       h('span', { class: 'muted' }, t('Можна створити як emoji, так і звичайні анімовані стікери.',
         'Create custom emoji or regular animated stickers.'))),
+    card(t('Формат анімації', 'Animation format'), outputPicker, outputDescription),
     h('div', { class: 'dock' },
       h('button', {
         class: 'primary wide',
         onclick: () => guard(async () => {
           await saveLetters().catch(console.error); // history is a bonus, never fail the publish
-          const project = { mode: 'letters', alphabet: style.alphabet, settings: { ...style } };
+          const project = { mode: 'letters', alphabet: style.alphabet, outputFormat, settings: { ...style } };
+          const previousFormat = start?.target?.generatorProject?.outputFormat || 'webm';
+          const targetName = start?.target?.generatorProject && previousFormat !== outputFormat ? '' : start?.target?.name || '';
           await openPublishSheet(ALPHABETS[style.alphabet].map(letterScene), undefined, packType,
-            start?.target?.name || '', project);
+            targetName, project);
         }),
       }, t('Створити пак літер', 'Create letter pack'))),
   ];
 }
 
 /** One generator with a compact switch between alphabet and word batches. */
-export function lettersView(rerender, start = null) {
+export function lettersView(rerender, start = null, onFormatChange = () => {}) {
   const root = h('div');
   if (start?.project?.settings) Object.assign(style, start.project.settings);
   let mode = start?.project?.mode || 'letters';
+  let outputFormat = start?.project?.outputFormat || 'webm';
   const switcher = chips(
     [['letters', t('🔤 Літери', '🔤 Letters')], ['words', t('🔡 Слова', '🔡 Words')]],
     mode,
@@ -273,9 +291,12 @@ export function lettersView(rerender, start = null) {
   );
 
   const draw = () => {
+    const viewStart = { ...(start || {}), project: { ...(start?.project || {}), outputFormat } };
     root.replaceChildren(
       h('div', { class: 'generator-switch' }, switcher),
-      ...(mode === 'letters' ? letterEditorView(rerender, start) : wordsView(rerender, start)),
+      ...(mode === 'letters'
+        ? letterEditorView(rerender, viewStart, (format) => { outputFormat = format; onFormatChange(format); })
+        : wordsView(rerender, viewStart, (format) => { outputFormat = format; onFormatChange(format); })),
     );
   };
   draw();

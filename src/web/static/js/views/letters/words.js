@@ -8,7 +8,7 @@ import { closeSheet, guard, openSheet } from '../../core/ui.js';
 import { MOTION_OPTIONS } from '../../render/motion.js';
 import { renderScene } from '../../render/render.js';
 import { openPublishSheet } from '../publish.js';
-import { applyStylePreset, STYLE_PRESET_OPTIONS, style, TILE_COLORS, wordScene } from './scene.js';
+import { applyStylePreset, STYLE_PRESET_OPTIONS, style, TILE_COLORS, tgsPreviewScene, wordScene } from './scene.js';
 
 const MAX_WORDS = 120;
 const MAX_PREVIEW_WORDS = 20;
@@ -31,11 +31,12 @@ const PRESET_LABELS = {
   '🚉 Table: split-flap': '🚉 Табло: перегортання',
 };
 
-export function wordsView(rerender, start = null) {
+export function wordsView(rerender, start = null, onFormatChange = () => {}) {
   const root = h('div');
   if (start?.project?.settings) Object.assign(style, start.project.settings);
   let grouping = start?.project?.grouping || 'lines';
   let packType = start?.target?.type || 'custom_emoji';
+  let outputFormat = start?.project?.outputFormat || 'webm';
   const wordScales = { ...(start?.project?.scales || {}) };
   const wordPositions = { ...(start?.project?.positions || {}) };
   let selectedWord = start?.project?.selectedWord || '';
@@ -83,11 +84,15 @@ export function wordsView(rerender, start = null) {
   const status = h('span', { class: 'muted' });
   const submit = h('button', {
     class: 'primary wide',
-    onclick: () => guard(() => openPublishSheet(words().map((word) => wordScene(word, wordScales[word] || 1, wordPositions[word])), undefined, packType,
-      start?.target?.name || '', {
-      mode: 'words', text: input.value, grouping, scales: { ...wordScales }, positions: { ...wordPositions }, selectedWord,
+    onclick: () => guard(() => {
+      const previousFormat = start?.target?.generatorProject?.outputFormat || 'webm';
+      const targetName = start?.target?.generatorProject && previousFormat !== outputFormat ? '' : start?.target?.name || '';
+      return openPublishSheet(words().map((word) => wordScene(word, wordScales[word] || 1, wordPositions[word])), undefined, packType,
+        targetName, {
+      mode: 'words', text: input.value, grouping, outputFormat, scales: { ...wordScales }, positions: { ...wordPositions }, selectedWord,
       settings: { ...style },
-      })),
+      });
+    }),
   }, t('Створити пак', 'Create pack'));
   let animationFrame = 0;
   let tiles = [];
@@ -105,7 +110,8 @@ export function wordsView(rerender, start = null) {
   const renderPreview = (time = 0.55) => {
     tiles.forEach(({ canvas, word }) => {
       if (visibility.get(canvas) === false) return;
-      renderScene(canvas.getContext('2d'), wordScene(word, wordScales[word] || 1, wordPositions[word]), time, PREVIEW_SIZE);
+      const scene = wordScene(word, wordScales[word] || 1, wordPositions[word]);
+      renderScene(canvas.getContext('2d'), outputFormat === 'tgs' ? tgsPreviewScene(scene) : scene, time, PREVIEW_SIZE);
     });
   };
 
@@ -121,7 +127,8 @@ export function wordsView(rerender, start = null) {
     const scale = () => wordScales[word] || 1;
     const position = () => wordPositions[word] || { x: 0, y: 0 };
     const paint = (time = performance.now() / 1000) => {
-      renderScene(canvas.getContext('2d'), wordScene(word, scale(), position()), time, 512);
+      const scene = wordScene(word, scale(), position());
+      renderScene(canvas.getContext('2d'), outputFormat === 'tgs' ? tgsPreviewScene(scene) : scene, time, 512);
       zoomLabel.textContent = `${Math.round(scale() * 100)}%`;
     };
     const setScale = (value) => {
@@ -300,6 +307,18 @@ export function wordsView(rerender, start = null) {
     ['custom_emoji', t('😀 Emoji', '😀 Emoji')],
     ['regular', t('🎨 Стікери', '🎨 Stickers')],
   ], packType, (type) => { packType = type; });
+  const outputDescription = h('span', { class: 'muted' });
+  const updateOutputDescription = () => {
+    outputDescription.textContent = outputFormat === 'tgs'
+      ? t('TGS зберігає текст як вектор і лишає контур та простий рух. Сяйво, тінь, пікселі й анімований градієнт спрощуються. Ліміт Telegram — 64 КБ.',
+        'TGS keeps text as vector paths, with outline and simple motion. Glow, shadow, pixelation and animated gradients are simplified. Telegram limit: 64 KB.')
+      : t('WebM зберігає всі ефекти, але текст у ньому растровий.',
+        'WebM keeps all effects, but its text is rasterized.');
+  };
+  updateOutputDescription();
+  const outputPicker = chips([
+    ['webm', '🎞 WebM'], ['tgs', '✨ TGS'],
+  ], outputFormat, (format) => { outputFormat = format; onFormatChange(format); updateOutputDescription(); });
   const groupingPicker = chips([
     ['lines', t('Кожен рядок', 'Each line')],
     ['blocks', t('Абзаци з переносами', 'Paragraphs with line breaks')],
@@ -319,6 +338,7 @@ export function wordsView(rerender, start = null) {
     card(t('Формат паку', 'Pack format'), typePicker,
       h('span', { class: 'muted' }, t('Стікери можна створювати з тією ж анімацією та стилем.',
         'Stickers use the same animation and style.'))),
+    card(t('Формат анімації', 'Animation format'), outputPicker, outputDescription),
     card(t('Готовий стиль', 'Ready style'), chips(
       STYLE_PRESET_OPTIONS.map(([id, label]) => [id, t(PRESET_LABELS[label] || label, label)]), style.preset, applyPreset,
     )),

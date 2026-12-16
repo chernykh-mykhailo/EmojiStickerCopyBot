@@ -13,7 +13,7 @@ MAX_PER_USER = 200
 class Asset:
     user_id: int
     encoding: asyncio.Task  # resolves into the file's bytes
-    format: str  # "static" | "video"
+    format: str  # "static" | "video" | "animated" (TGS)
     created: float = field(default_factory=time.time)
 
 

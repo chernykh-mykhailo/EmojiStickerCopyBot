@@ -36,7 +36,7 @@ def user_asset(request: web.Request, asset_id) -> Asset:
 
 async def input_sticker(asset: Asset, emojis: list[str]) -> InputSticker:
     """Waits for the encoding to finish if it is still going"""
-    extension = "webm" if asset.format == "video" else "webp"
+    extension = "webm" if asset.format == "video" else "tgs" if asset.format == "animated" else "webp"
     return InputSticker(
         sticker=BufferedInputFile(await asset.encoding, filename=f"sticker.{extension}"),
         emoji_list=emojis,
