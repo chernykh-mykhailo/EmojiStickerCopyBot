@@ -1,10 +1,10 @@
 // Batch word emoji generator inside the letters generator
-import { card, chips, colorInput, slider } from '../../core/controls.js';
+import { card, chips, colorInput } from '../../core/controls.js';
 import { h } from '../../core/dom.js';
 import { FONTS, loadFont } from '../../core/fonts.js';
 import { addPin } from '../../core/pin.js';
 import { t } from '../../core/telegram.js';
-import { guard } from '../../core/ui.js';
+import { closeSheet, guard, openSheet } from '../../core/ui.js';
 import { MOTION_OPTIONS } from '../../render/motion.js';
 import { renderScene } from '../../render/render.js';
 import { openPublishSheet } from '../publish.js';
@@ -13,8 +13,8 @@ import { applyStylePreset, STYLE_PRESET_OPTIONS, style, TILE_COLORS, wordScene }
 const MAX_WORDS = 120;
 const MAX_PREVIEW_WORDS = 20;
 const PREVIEW_SIZE = 96;
-const MIN_WORD_SCALE = 0.65;
-const MAX_WORD_SCALE = 1.6;
+const MIN_WORD_SCALE = 0.3;
+const MAX_WORD_SCALE = 2.5;
 const clampScale = (value) => Math.min(MAX_WORD_SCALE, Math.max(MIN_WORD_SCALE, value));
 const PRESET_LABELS = {
   '🌈 Rainbow': '🌈 Веселка',
@@ -37,6 +37,7 @@ export function wordsView(rerender, start = null) {
   let grouping = start?.project?.grouping || 'lines';
   let packType = start?.target?.type || 'custom_emoji';
   const wordScales = { ...(start?.project?.scales || {}) };
+  const wordPositions = { ...(start?.project?.positions || {}) };
   let selectedWord = start?.project?.selectedWord || '';
   const input = h('textarea', {
     rows: 5,
@@ -49,45 +50,27 @@ export function wordsView(rerender, start = null) {
   const showAllButton = h('button', {
     onclick: () => { showAll = !showAll; redraw(); },
   }, 'Показати всі');
-  const scaleLabel = h('span', {}, '—');
   const wordPicker = h('select', {
     onchange: () => {
       selectedWord = wordPicker.value;
       preview.querySelectorAll('.word-tile').forEach((item) => item.classList.toggle('selected', item.dataset.word === selectedWord));
-      updateScaleControl();
-      renderPreview();
     },
   });
-  let scaleInput;
-  const updateScaleControl = () => {
-    const scale = wordScales[selectedWord] || 1;
-    scaleLabel.textContent = selectedWord ? `${selectedWord.replace(/\n/g, ' ')} · ${Math.round(scale * 100)}%` : '—';
-    wordPicker.value = selectedWord;
-    if (scaleInput) {
-      scaleInput.value = String(scale);
-      scaleInput.style.setProperty('--fill', `${((scale - MIN_WORD_SCALE) / (MAX_WORD_SCALE - MIN_WORD_SCALE)) * 100}%`);
-    }
-  };
-  const scaleCard = card(t('Масштаб вибраного емодзі', 'Selected emoji scale'),
+  let openWordEditor = () => {};
+  const scaleCard = card(t('Розмір і розташування', 'Size and position'),
     wordPicker,
-    slider(scaleLabel, MIN_WORD_SCALE, MAX_WORD_SCALE, 1, (value) => {
-      if (!selectedWord) return;
-      wordScales[selectedWord] = clampScale(value);
-      renderPreview();
-      updateScaleControl();
-    }, 1),
+    h('button', { class: 'wide', onclick: () => openWordEditor(selectedWord) },
+      t('Відкрити полотно', 'Open canvas')),
     h('button', {
       class: 'wide',
       onclick: () => {
         const scale = wordScales[selectedWord] || 1;
         words().forEach((word) => { wordScales[word] = scale; });
         renderPreview();
-        updateScaleControl();
       },
     }, t('Застосувати масштаб до всіх', 'Apply scale to all')),
-    h('span', { class: 'muted' }, t('Вибери слово зі списку або торкнись прев’ю. Масштабуй двома пальцями чи повзунком.',
-      'Choose a word or tap its preview. Pinch to zoom or use the slider.')));
-  scaleInput = scaleCard.querySelector('input[type="range"]');
+    h('span', { class: 'muted' }, t('На великому прозорому полотні перетягуй емодзі одним пальцем і змінюй розмір щипком двома.',
+      'On the large transparent canvas, drag with one finger and pinch with two to resize.')));
   const scaleControl = scaleCard;
   const previewHost = addPin(
     h('div', { class: 'pinned words-pinned' }, h('div', { class: 'words-preview-wrap' }, preview)),
@@ -100,9 +83,9 @@ export function wordsView(rerender, start = null) {
   const status = h('span', { class: 'muted' });
   const submit = h('button', {
     class: 'primary wide',
-    onclick: () => guard(() => openPublishSheet(words().map((word) => wordScene(word, wordScales[word] || 1)), undefined, packType,
+    onclick: () => guard(() => openPublishSheet(words().map((word) => wordScene(word, wordScales[word] || 1, wordPositions[word])), undefined, packType,
       start?.target?.name || '', {
-      mode: 'words', text: input.value, grouping, scales: { ...wordScales }, selectedWord,
+      mode: 'words', text: input.value, grouping, scales: { ...wordScales }, positions: { ...wordPositions }, selectedWord,
       settings: { ...style },
       })),
   }, t('Створити пак', 'Create pack'));
@@ -122,9 +105,117 @@ export function wordsView(rerender, start = null) {
   const renderPreview = (time = 0.55) => {
     tiles.forEach(({ canvas, word }) => {
       if (visibility.get(canvas) === false) return;
-      renderScene(canvas.getContext('2d'), wordScene(word, wordScales[word] || 1), time, PREVIEW_SIZE);
+      renderScene(canvas.getContext('2d'), wordScene(word, wordScales[word] || 1, wordPositions[word]), time, PREVIEW_SIZE);
     });
   };
+
+  const editWord = (word) => {
+    if (!word) return;
+    selectedWord = word;
+    wordPicker.value = word;
+    preview.querySelectorAll('.word-tile').forEach((item) => item.classList.toggle('selected', item.dataset.word === word));
+
+    const canvas = h('canvas', { width: 512, height: 512, 'aria-label': word });
+    const stage = h('div', { class: 'word-layout-stage' }, canvas);
+    const zoomLabel = h('span', { class: 'word-layout-zoom' });
+    const scale = () => wordScales[word] || 1;
+    const position = () => wordPositions[word] || { x: 0, y: 0 };
+    const paint = (time = performance.now() / 1000) => {
+      renderScene(canvas.getContext('2d'), wordScene(word, scale(), position()), time, 512);
+      zoomLabel.textContent = `${Math.round(scale() * 100)}%`;
+    };
+    const setScale = (value) => {
+      wordScales[word] = clampScale(value);
+      paint();
+      renderPreview();
+    };
+    const zoomOut = h('button', { onclick: () => setScale(scale() - 0.1) }, '−');
+    const zoomIn = h('button', { onclick: () => setScale(scale() + 0.1) }, '+');
+    const center = h('button', {
+      onclick: () => {
+        wordPositions[word] = { x: 0, y: 0 };
+        paint();
+        renderPreview();
+      },
+    }, t('По центру', 'Center'));
+    const footer = h('div', { class: 'word-layout-actions' }, zoomOut, zoomLabel, zoomIn, center);
+    const pointers = new Map();
+    let gesture = null;
+    const midpoint = (points) => {
+      const [a, b] = [...points.values()];
+      return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    };
+    const distance = (points) => {
+      const [a, b] = [...points.values()];
+      return Math.hypot(a.x - b.x, a.y - b.y);
+    };
+    canvas.addEventListener('pointerdown', (event) => {
+      event.preventDefault();
+      canvas.setPointerCapture(event.pointerId);
+      pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      if (pointers.size === 1) {
+        gesture = { mode: 'drag', point: { x: event.clientX, y: event.clientY }, position: { ...position() } };
+      } else if (pointers.size === 2) {
+        gesture = {
+          mode: 'pinch', points: new Map([...pointers].map(([id, point]) => [id, { ...point }])),
+          distance: Math.max(distance(pointers), 1), midpoint: midpoint(pointers),
+          scale: scale(), position: { ...position() },
+        };
+      }
+    });
+    canvas.addEventListener('pointermove', (event) => {
+      if (!pointers.has(event.pointerId)) return;
+      pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      const bounds = canvas.getBoundingClientRect();
+      const unit = 512 / Math.max(bounds.width, 1);
+      if (pointers.size >= 2 && gesture?.mode === 'pinch') {
+        const mid = midpoint(pointers);
+        wordScales[word] = clampScale(gesture.scale * distance(pointers) / gesture.distance);
+        wordPositions[word] = {
+          x: Math.max(-256, Math.min(256, gesture.position.x + (mid.x - gesture.midpoint.x) * unit)),
+          y: Math.max(-256, Math.min(256, gesture.position.y + (mid.y - gesture.midpoint.y) * unit)),
+        };
+      } else if (pointers.size === 1 && gesture?.mode === 'drag') {
+        const point = pointers.get(event.pointerId);
+        wordPositions[word] = {
+          x: Math.max(-256, Math.min(256, gesture.position.x + (point.x - gesture.point.x) * unit)),
+          y: Math.max(-256, Math.min(256, gesture.position.y + (point.y - gesture.point.y) * unit)),
+        };
+      }
+      paint();
+      renderPreview();
+    });
+    const endPointer = (event) => {
+      pointers.delete(event.pointerId);
+      if (pointers.size === 1) {
+        const [id, point] = [...pointers][0];
+        gesture = { mode: 'drag', point: { ...point }, position: { ...position() } };
+      } else if (pointers.size === 0) gesture = null;
+    };
+    canvas.addEventListener('pointerup', endPointer);
+    canvas.addEventListener('pointercancel', endPointer);
+    canvas.addEventListener('wheel', (event) => {
+      event.preventDefault();
+      setScale(scale() * Math.exp(-event.deltaY * 0.002));
+    }, { passive: false });
+    openSheet(
+      h('h2', {}, `${t('Розмір і розташування', 'Size and position')}: ${word.replace(/\n/g, ' ')}`),
+      stage,
+      footer,
+      h('span', { class: 'muted' }, t('Перетягуй одним пальцем. Щипок двома пальцями одночасно змінює розмір і позицію.',
+        'Drag with one finger. Pinch with two fingers to resize and move together.')),
+      h('button', { class: 'primary wide', onclick: closeSheet }, t('Готово', 'Done')),
+    );
+    document.getElementById('sheet').classList.add('word-layout-sheet');
+    let frame = 0;
+    const animateCanvas = (time) => {
+      if (!canvas.isConnected) return cancelAnimationFrame(frame);
+      paint(time / 1000);
+      frame = requestAnimationFrame(animateCanvas);
+    };
+    frame = requestAnimationFrame(animateCanvas);
+  };
+  openWordEditor = editWord;
 
   const animatePreview = (now) => {
     animationFrame = requestAnimationFrame(animatePreview);
@@ -150,6 +241,7 @@ export function wordsView(rerender, start = null) {
       : t(`Показати всі (${list.length})`, `Show all (${list.length})`);
     if (!selectedWord || !list.includes(selectedWord)) selectedWord = list[0] || '';
     wordPicker.replaceChildren(...list.map((word) => h('option', { value: word }, word.replace(/\n/g, ' '))));
+    wordPicker.value = selectedWord;
     preview.classList.toggle('show-all', showAll);
     preview.parentElement.classList.toggle('show-all', showAll);
     tiles.forEach(({ canvas }) => previewObserver.unobserve(canvas));
@@ -158,48 +250,12 @@ export function wordsView(rerender, start = null) {
       previewObserver.observe(canvas);
       const tile = h('div', {
         class: `word-tile${word === selectedWord ? ' selected' : ''}`,
-        onclick: () => {
-          selectedWord = word;
-          preview.querySelectorAll('.word-tile').forEach((item) => item.classList.toggle('selected', item.dataset.word === word));
-          updateScaleControl();
-        },
+        onclick: () => editWord(word),
       }, canvas, h('span', {}, word));
       tile.dataset.word = word;
-
-      // Pinch on a preview to change only that word's export scale.
-      const pointers = new Map();
-      let pinchStart = null;
-      const distance = (points) => {
-        const [a, b] = [...points.values()];
-        return Math.hypot(a.x - b.x, a.y - b.y);
-      };
-      canvas.addEventListener('pointerdown', (event) => {
-        event.preventDefault();
-        canvas.setPointerCapture(event.pointerId);
-        selectedWord = word;
-        preview.querySelectorAll('.word-tile').forEach((item) => item.classList.toggle('selected', item.dataset.word === word));
-        updateScaleControl();
-        pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
-        if (pointers.size === 2) pinchStart = { distance: Math.max(distance(pointers), 1), scale: wordScales[word] || 1 };
-      });
-      canvas.addEventListener('pointermove', (event) => {
-        if (!pointers.has(event.pointerId)) return;
-        pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
-        if (pointers.size < 2 || !pinchStart) return;
-        wordScales[word] = clampScale(pinchStart.scale * distance(pointers) / pinchStart.distance);
-        renderPreview();
-        updateScaleControl();
-      });
-      const endPointer = (event) => {
-        pointers.delete(event.pointerId);
-        if (pointers.size < 2) pinchStart = null;
-      };
-      canvas.addEventListener('pointerup', endPointer);
-      canvas.addEventListener('pointercancel', endPointer);
       return { canvas, word, tile };
     });
     preview.replaceChildren(...tiles.map(({ tile }) => tile));
-    updateScaleControl();
     renderPreview();
     if (!animationFrame && tiles.length) animationFrame = requestAnimationFrame(animatePreview);
     const token = ++redrawToken;

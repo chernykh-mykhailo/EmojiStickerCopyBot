@@ -1,5 +1,5 @@
 // What a pack of letters looks like: the alphabet, its style and one sticker per letter
-import { createScene, textLayer, tileLayer } from '../../render/scene.js';
+import { CANVAS_SIZE, createScene, textLayer, tileLayer } from '../../render/scene.js';
 
 export const ALPHABETS = {
   uk: [...'АБВГҐДЕЄЖЗИІЇЙКЛМНОПРСТУФХЦЧШЩЬЮЯ'],
@@ -206,10 +206,12 @@ export function letterScene(char) {
   return { ...createScene(layers), pixel, shadow, glow, glowColor, motion };
 }
 
-export function wordScene(word, scale = 1) {
+export function wordScene(word, scale = 1, position = {}) {
   const layers = [];
   if (style.tile !== 'none') layers.push(tileLayer(style.tile, style.tileColor));
   layers.push(textLayer(word, {
+    x: CANVAS_SIZE / 2 + (position.x || 0),
+    y: CANVAS_SIZE / 2 + (position.y || 0),
     font: style.font,
     fit: true,
     // Fit using a large source size, then apply the per-word layer scale.
