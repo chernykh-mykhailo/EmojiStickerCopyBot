@@ -162,6 +162,7 @@ export function letterScene(char) {
     font: style.font,
     // Keep the layer scale large without multiplying the font size twice.
     fontSize: 100,
+    fit: true,
     color: style.gradient ? (style.gradientColors || [style.color, style.color2]) : style.color,
     gradientAnimation: style.gradientAnimation,
     stroke: style.outlineGradient ? [style.outlineColor, style.outlineColor2] : style.outlineColor,
