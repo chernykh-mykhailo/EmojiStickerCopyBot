@@ -11,7 +11,7 @@ import { drawFittedText, drawText, measureText, measureTextBlock } from './text.
 const TEXT_SIZE = 90;
 
 function textSize(ctx, layer) {
-  const wanted = layer.size || TEXT_SIZE;
+  const wanted = layer.fontSize || layer.size || TEXT_SIZE;
   if (!layer.fit) return wanted;
   const { width, height } = measureTextBlock(ctx, layer.text, layer.font, wanted);
   const scale = Math.min(

@@ -2,6 +2,7 @@
 import { card, chips } from '../../core/controls.js';
 import { h } from '../../core/dom.js';
 import { FONTS, loadFont } from '../../core/fonts.js';
+import { addPin } from '../../core/pin.js';
 import { t } from '../../core/telegram.js';
 import { guard } from '../../core/ui.js';
 import { renderScene } from '../../render/render.js';
@@ -35,6 +36,10 @@ export function wordsView(rerender) {
       'One line = one emoji\nMEOW\nLOVE\nHELLO'),
   });
   const preview = h('div', { class: 'words-preview' });
+  const previewHost = addPin(
+    h('div', { class: 'pinned words-pinned' }, h('div', { class: 'words-preview-wrap' }, preview)),
+    'words',
+  );
   const status = h('span', { class: 'muted' });
   const submit = h('button', {
     class: 'primary wide',
@@ -115,7 +120,7 @@ export function wordsView(rerender) {
     card(t('Текст', 'Text'), groupingPicker, input, status,
       h('span', { class: 'muted' }, t('У режимі «Абзаци» порожній рядок розділяє emoji, а звичайний перенос лишається всередині одного.',
         'In “Paragraphs” mode, an empty line separates emoji; regular line breaks stay inside one.'))),
-    h('div', { class: 'words-preview-wrap' }, preview),
+    previewHost,
     card(t('Формат паку', 'Pack format'), typePicker,
       h('span', { class: 'muted' }, t('Стікери можна створювати з тією ж анімацією та стилем.',
         'Stickers use the same animation and style.'))),

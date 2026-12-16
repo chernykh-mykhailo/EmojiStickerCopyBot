@@ -244,6 +244,7 @@ h1 + div > .history-fold { margin-top: -46px; }
 .generator-switch { margin-bottom: 12px; }
 .words-preview-wrap { overflow-x: auto; margin: 0 0 12px; }
 .words-preview { display: flex; gap: 8px; min-width: max-content; padding: 4px 2px 10px; }
+.words-pinned { margin-top: 0; }
 .word-tile { width: 112px; flex: none; text-align: center; color: var(--muted); font-size: 11px; }
 .word-tile canvas { display: block; width: 112px; height: 112px; border-radius: 14px; background: var(--bg); }
 .word-tile span { display: block; margin-top: 4px; white-space: pre-line; overflow-wrap: anywhere; }
