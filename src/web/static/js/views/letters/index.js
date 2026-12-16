@@ -27,9 +27,10 @@ const FONT_LABELS = {
   'Bebas Neue': '🎬 Poster',
 };
 
-function letterEditorView(rerender) {
+function letterEditorView(rerender, start = null) {
   const strip = h('div', { class: 'strip letters-strip' });
-  let packType = 'custom_emoji';
+  if (start?.project?.settings) Object.assign(style, start.project.settings);
+  let packType = start?.target?.type || 'custom_emoji';
   const visible = new Map();
   let animationFrame = 0;
   let lastFrame = 0;
@@ -232,16 +233,19 @@ function letterEditorView(rerender) {
         class: 'primary wide',
         onclick: () => guard(async () => {
           await saveLetters().catch(console.error); // history is a bonus, never fail the publish
-          await openPublishSheet(ALPHABETS[style.alphabet].map(letterScene), undefined, packType);
+          const project = { mode: 'letters', alphabet: style.alphabet, settings: { ...style } };
+          await openPublishSheet(ALPHABETS[style.alphabet].map(letterScene), undefined, packType,
+            start?.target?.name || '', project);
         }),
       }, t('Створити пак літер', 'Create letter pack'))),
   ];
 }
 
 /** One generator with a compact switch between alphabet and word batches. */
-export function lettersView(rerender) {
+export function lettersView(rerender, start = null) {
   const root = h('div');
-  let mode = 'letters';
+  if (start?.project?.settings) Object.assign(style, start.project.settings);
+  let mode = start?.project?.mode || 'letters';
   const switcher = chips(
     [['letters', t('🔤 Літери', '🔤 Letters')], ['words', t('🔡 Слова', '🔡 Words')]],
     mode,
@@ -254,7 +258,7 @@ export function lettersView(rerender) {
   const draw = () => {
     root.replaceChildren(
       h('div', { class: 'generator-switch' }, switcher),
-      ...(mode === 'letters' ? letterEditorView(rerender) : wordsView(rerender)),
+      ...(mode === 'letters' ? letterEditorView(rerender, start) : wordsView(rerender, start)),
     );
   };
   draw();

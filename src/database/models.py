@@ -1,5 +1,5 @@
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
-from sqlalchemy import BigInteger, DateTime, func
+from sqlalchemy import BigInteger, DateTime, Text, func
 from datetime import datetime
 
 
@@ -31,6 +31,17 @@ class StickerSet(Base):
     set_type: Mapped[str] = mapped_column()  # regular, custom_emoji, animated, video
     sticker_count: Mapped[int] = mapped_column(default=0)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+
+class GeneratorProject(Base):
+    """Editable source project for a pack created by a Mini App generator."""
+
+    __tablename__ = "generator_projects"
+
+    pack_name: Mapped[str] = mapped_column(primary_key=True)
+    creator_id: Mapped[int] = mapped_column(BigInteger, index=True)
+    payload: Mapped[str] = mapped_column(Text)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), onupdate=func.now())
 
 
 class TaskStat(Base):

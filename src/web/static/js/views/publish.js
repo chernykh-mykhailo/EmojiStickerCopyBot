@@ -10,13 +10,13 @@ import { uploadSticker } from '../render/export.js';
 
 const NEW_PACK = '';
 
-async function publish(scenes, { type, packName, title, emojis }, onProgress) {
+async function publish(scenes, { type, packName, title, emojis, project }, onProgress) {
   const items = [];
   for (const scene of scenes) {
     items.push({ asset: await uploadSticker(scene, type), emojis });
     onProgress(items.length);
   }
-  await api('/publish', { method: 'POST', json: { type, packName, title, items } });
+  await api('/publish', { method: 'POST', json: { type, packName, title, items, project } });
   return items.map((item) => item.asset);
 }
 
@@ -35,7 +35,7 @@ function showQueued() {
 }
 
 /** onSent(assets) runs once the bot has accepted the stickers */
-export async function openPublishSheet(scenes, onSent, initialType = 'custom_emoji') {
+export async function openPublishSheet(scenes, onSent, initialType = 'custom_emoji', initialPackName = '', project = null) {
   const { packs } = await api('/packs');
   const form = { type: initialType, packName: NEW_PACK };
 
@@ -48,12 +48,15 @@ export async function openPublishSheet(scenes, onSent, initialType = 'custom_emo
     },
   });
   const fillTargets = () => {
-    form.packName = NEW_PACK;
+    form.packName = packs.some((p) => p.name === initialPackName && p.type === form.type)
+      ? initialPackName : NEW_PACK;
     title.hidden = false;
     target.replaceChildren(
       h('option', { value: NEW_PACK }, t('➕ Новий пак', '➕ New pack')),
       ...packs.filter((p) => p.type === form.type).map((p) => h('option', { value: p.name }, p.title)),
     );
+    target.value = form.packName;
+    title.hidden = Boolean(form.packName);
   };
   fillTargets();
 
@@ -68,7 +71,7 @@ export async function openPublishSheet(scenes, onSent, initialType = 'custom_emo
       keepOpen(true);
       try {
         const emojis = splitEmojis(emoji.value);
-        const options = { ...form, title: title.value, emojis: emojis.length ? emojis : ['⭐'] };
+        const options = { ...form, title: title.value, emojis: emojis.length ? emojis : ['⭐'], project };
         const assets = await publish(scenes, options, (done) => (progress.value = done));
         await onSent?.(assets)?.catch(console.error);
         setSheetBusy(false);

@@ -28,12 +28,14 @@ const PRESET_LABELS = {
   '🚉 Table: split-flap': '🚉 Табло: перегортання',
 };
 
-export function wordsView(rerender) {
+export function wordsView(rerender, start = null) {
   const root = h('div');
-  let grouping = 'lines';
-  let packType = 'custom_emoji';
+  if (start?.project?.settings) Object.assign(style, start.project.settings);
+  let grouping = start?.project?.grouping || 'lines';
+  let packType = start?.target?.type || 'custom_emoji';
   const input = h('textarea', {
     rows: 5,
+    value: start?.project?.text || '',
     placeholder: t('Кожен рядок — окреме emoji\nMEOW\nLOVE\nПРИВІТ',
       'One line = one emoji\nMEOW\nLOVE\nHELLO'),
   });
@@ -45,7 +47,10 @@ export function wordsView(rerender) {
   const status = h('span', { class: 'muted' });
   const submit = h('button', {
     class: 'primary wide',
-    onclick: () => guard(() => openPublishSheet(words().map(wordScene), undefined, packType)),
+    onclick: () => guard(() => openPublishSheet(words().map(wordScene), undefined, packType,
+      start?.target?.name || '', {
+        mode: 'words', text: input.value, grouping, settings: { ...style },
+      })),
   }, t('Створити пак', 'Create pack'));
   let animationFrame = 0;
   let tiles = [];

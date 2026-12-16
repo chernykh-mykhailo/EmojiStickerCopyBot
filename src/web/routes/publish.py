@@ -2,12 +2,13 @@
 
 import re
 import secrets
+import json
 
 from aiohttp import web
 
 from utils.titles import build_pack_title
 from web.background.pack_job import PackJob, publish_pack
-from web.context import BOT, JOBS, PACKS, STATS
+from web.context import BOT, JOBS, PACKS, REPO, STATS
 from web.errors import ApiError
 from web.lookup import owned_pack, user_asset
 from web.params import emoji_list, read_json, sticker_type_field, title_field
@@ -62,6 +63,13 @@ async def publish(request: web.Request):
 
     user_id = request["user_id"]
     request.app[JOBS].ensure_room(user_id)
+    project = body.get("project")
+    if project is not None:
+        if not isinstance(project, dict) or project.get("mode") not in {"letters", "words"}:
+            raise ApiError("Invalid generator project")
+        if len(json.dumps(project, ensure_ascii=False)) > 20000:
+            raise ApiError("Generator project is too large")
+        await request.app[REPO].save_generator_project(name, user_id, json.dumps(project, ensure_ascii=False))
     # one sticker is the editor's work: note which sticker it becomes
     track = body["items"][0]["asset"] if len(items) == 1 else None
     job = PackJob(

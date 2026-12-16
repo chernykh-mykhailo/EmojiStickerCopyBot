@@ -11,11 +11,14 @@ import { templatesView } from './views/templates.js';
 
 const TABS = [
   { id: 'templates', icon: '🧩', label: t('Шаблони', 'Templates'), view: () => templatesView(() => open('templates')) },
-  { id: 'letters', icon: '🔤', label: t('Літери', 'Letters'), view: () => lettersView(() => open('letters')) },
-  { id: 'editor', icon: '✨', label: t('Редактор', 'Editor'), view: () => editorView(() => open('editor')) },
+  { id: 'letters', icon: '🔤', label: t('Літери', 'Letters'), view: () => lettersView(() => open('letters'), generatorStart) },
+  { id: 'editor', icon: '✨', label: t('Редактор', 'Editor'), view: () => editorView(() => open('editor'), editorPackTarget) },
   { id: 'banner', icon: '🎞', label: t('Банер', 'Banner'), view: () => bannerView(() => open('banner')) },
-  { id: 'packs', icon: '📦', label: t('Паки', 'Packs'), view: () => packsView({ openEditor: () => open('editor'), openName: takeLinkedPack() }) },
+  { id: 'packs', icon: '📦', label: t('Паки', 'Packs'), view: () => packsView({ openEditor: openPackEditor, openGenerator: openPackGenerator, openName: takeLinkedPack() }) },
 ];
+
+let editorPackTarget = null;
+let generatorStart = null;
 
 // "Edit the pack" under a message in the chat; used once, later visits show the list
 let linkedPack = packFromLink();
@@ -28,10 +31,22 @@ function takeLinkedPack() {
 const nav = document.getElementById('tabs');
 
 function open(id) {
+  if (id !== 'editor') editorPackTarget = null;
+  if (id !== 'letters') generatorStart = null;
   const tab = TABS.find((item) => item.id === id);
   document.getElementById('view').replaceChildren(...tab.view());
   [...nav.children].forEach((button, i) => button.classList.toggle('on', TABS[i].id === id));
   window.scrollTo(0, 0);
+}
+
+function openPackEditor(pack) {
+  editorPackTarget = pack;
+  open('editor');
+}
+
+function openPackGenerator(pack, project) {
+  generatorStart = { target: pack, project };
+  open('letters');
 }
 
 nav.append(...TABS.map((tab) =>

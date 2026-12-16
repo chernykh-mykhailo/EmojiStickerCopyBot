@@ -12,11 +12,11 @@ import { openMergeSheet } from './merge.js';
 let shown = 'all';
 
 /** openName: a pack to show right away, when the app was opened for it */
-export function packsView({ openEditor, openName }) {
+export function packsView({ openEditor, openGenerator, openName }) {
   const root = h('div');
 
   const showPack = async (name) => {
-    root.replaceChildren(await packDetail(name, { back: () => guard(showList), openEditor }));
+    root.replaceChildren(await packDetail(name, { back: () => guard(showList), openEditor, openGenerator }));
   };
 
   async function showList() {

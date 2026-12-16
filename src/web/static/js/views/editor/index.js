@@ -38,7 +38,7 @@ async function replaceSticker() {
 }
 
 /** Adds the work as a new sticker and notes which one it becomes */
-function addToPack(rerender) {
+function addToPack(rerender, defaultTarget = null) {
   const workId = editor.historyId;
   return openPublishSheet([editor.scene], ([asset]) => {
     // the open work now belongs to the new sticker, or the next save would forget it
@@ -47,10 +47,10 @@ function addToPack(rerender) {
       rerender();
     }
     return rememberTarget(workId, { asset });
-  });
+  }, defaultTarget?.type || 'custom_emoji', defaultTarget?.name || '');
 }
 
-export function editorView(rerender) {
+export function editorView(rerender, defaultTarget = null) {
   const panel = h('div');
   const refresh = () => panel.replaceChildren(layerPanel(refresh));
   refresh();
@@ -64,7 +64,7 @@ export function editorView(rerender) {
     class: 'primary wide',
     onclick: () => guard(async () => {
       await keepWork();
-      if (!editor.replacing) return addToPack(rerender);
+      if (!editor.replacing) return addToPack(rerender, defaultTarget);
       save.disabled = true;
       try {
         await replaceSticker();
@@ -80,7 +80,7 @@ export function editorView(rerender) {
     class: 'wide',
     onclick: () => guard(async () => {
       await keepWork();
-      await addToPack(rerender);
+      await addToPack(rerender, defaultTarget);
     }),
   }, t('➕ Додати як новий', '➕ Add as a new one'));
 

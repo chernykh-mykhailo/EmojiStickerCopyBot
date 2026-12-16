@@ -1,5 +1,5 @@
 from sqlalchemy import select
-from database.models import PublishedSticker, StickerSet
+from database.models import GeneratorProject, PublishedSticker, StickerSet
 from database.connection import DatabaseHelper
 
 
@@ -60,7 +60,21 @@ class StickerRepository:
             sticker_set = result.scalar_one_or_none()
             if sticker_set:
                 await session.delete(sticker_set)
+                project = await session.get(GeneratorProject, name)
+                if project:
+                    await session.delete(project)
                 await session.commit()
+
+    async def save_generator_project(self, pack_name: str, creator_id: int, payload: str):
+        async with self.db_helper.session() as session:
+            await session.merge(GeneratorProject(
+                pack_name=pack_name, creator_id=creator_id, payload=payload
+            ))
+
+    async def get_generator_project(self, pack_name: str, creator_id: int) -> str | None:
+        async with self.db_helper.session() as session:
+            project = await session.get(GeneratorProject, pack_name)
+            return project.payload if project and project.creator_id == creator_id else None
 
     async def get_recent_packs(self, limit: int = 100) -> list[StickerSet]:
         async with self.db_helper.session() as session:

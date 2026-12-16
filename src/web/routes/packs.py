@@ -1,6 +1,7 @@
 """The user's sticker and emoji packs"""
 
 from aiohttp import web
+import json
 
 from database.models import StickerSet
 from web.background.merge_job import merge_packs
@@ -46,7 +47,14 @@ async def get_pack(request: web.Request):
         for s in sticker_set.stickers
     ]
     return web.json_response(
-        {**pack_json(pack), "title": sticker_set.title, "stickers": stickers}
+        {
+            **pack_json(pack),
+            "title": sticker_set.title,
+            "stickers": stickers,
+            "generatorProject": (
+                json.loads(project) if (project := await request.app[REPO].get_generator_project(pack.name, request["user_id"])) else None
+            ),
+        }
     )
 
 

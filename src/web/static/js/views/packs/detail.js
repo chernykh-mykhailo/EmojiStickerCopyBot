@@ -3,10 +3,10 @@ import { api } from '../../core/api.js';
 import { card } from '../../core/controls.js';
 import { h } from '../../core/dom.js';
 import { askConfirm, t, tg } from '../../core/telegram.js';
-import { guard, toast } from '../../core/ui.js';
+import { closeSheet, guard, openSheet, toast } from '../../core/ui.js';
 import { stickerGrid } from './sticker-grid.js';
 
-export async function packDetail(name, { back, openEditor }) {
+export async function packDetail(name, { back, openEditor, openGenerator }) {
   const root = h('div');
 
   async function load() {
@@ -35,6 +35,29 @@ export async function packDetail(name, { back, openEditor }) {
         ),
       ),
       stickerGrid(pack, { reload: load, openEditor }),
+      h('button', {
+        class: 'wide',
+        onclick: () => openSheet(
+          h('h2', {}, t('Як редагувати пак?', 'How do you want to edit this pack?')),
+          h('button', {
+            class: 'primary wide',
+            onclick: () => { closeSheet(); openEditor(pack); },
+          }, t('✨ Звичайний редактор (додати стікер)', '✨ Standard editor (add a sticker)')),
+          pack.generatorProject ? h('button', {
+            class: 'wide',
+            onclick: () => { closeSheet(); openGenerator(pack, pack.generatorProject); },
+          }, pack.generatorProject.mode === 'letters'
+            ? t('🔤 Відкрити проєкт літер', '🔤 Open letter project')
+            : t('🔡 Відкрити проєкт слів', '🔡 Open word project')) : null,
+          pack.generatorProject ? h('span', { class: 'muted' }, t(
+            'Відновить текст і стиль генератора. Звичайний редактор відкриває окремі стікери.',
+            'Restores the generator text and style. The standard editor opens individual stickers.',
+          )) : h('span', { class: 'muted' }, t(
+            'Генератор стане доступним, коли створиш пак через літери або слова.',
+            'The generator option appears for packs created with letters or words.',
+          )),
+        ),
+      }, t('✏️ Редагувати пак…', '✏️ Edit pack…')),
       h('div', { class: 'row' },
         h('button', {
           class: 'grow primary',
