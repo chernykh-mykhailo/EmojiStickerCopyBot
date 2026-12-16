@@ -179,6 +179,7 @@ export function wordScene(word) {
   layers.push(textLayer(word, {
     font: style.font,
     fit: true,
+    tableBoard: style.gradientAnimation === 'table',
     color: style.gradient ? (style.gradientColors || [style.color, style.color2]) : style.color,
     gradientAnimation: style.gradientAnimation,
     stroke: style.outlineGradient ? [style.outlineColor, style.outlineColor2] : style.outlineColor,

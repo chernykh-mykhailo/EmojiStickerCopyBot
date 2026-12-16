@@ -65,37 +65,72 @@ function drawPlainLine(ctx, line, x, y, size, color, stroke, strokeWidth, time, 
   ctx.fillText(line, x, y);
 }
 
-function drawTableLine(ctx, line, x, y, size, color, stroke, strokeWidth, time) {
-  const width = ctx.measureText(line).width;
-  const padding = Math.max(size * 0.18, strokeWidth * 2);
-  const half = size * 0.62;
-  const phase = ((time % TABLE_CYCLE) + TABLE_CYCLE) % TABLE_CYCLE / TABLE_CYCLE;
-  const progress = phase < 0.5 ? phase * 2 : (phase - 0.5) * 2;
-  const forward = phase < 0.5;
-  const topScale = forward ? 1 - progress : progress;
-  const bottomScale = forward ? progress : 1 - progress;
+const TABLE_GLYPHS = [...' ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,:!?+-/'];
 
-  const drawHalf = (top, scale) => {
+function nextTableGlyph(glyph) {
+  const index = TABLE_GLYPHS.indexOf(glyph.toUpperCase());
+  return index < 0 ? glyph : TABLE_GLYPHS[(index + 1) % TABLE_GLYPHS.length];
+}
+
+function drawTableGlyph(ctx, current, next, x, y, size, color, stroke, strokeWidth, phase) {
+  const advance = ctx.measureText(current).width;
+  const cellW = Math.max(size * 0.68, advance + size * 0.14);
+  const cellH = size * 1.16;
+  const top = y - cellH / 2;
+  const flap = phase < 0.5 ? phase * 2 : (phase - 0.5) * 2;
+  const firstFlip = phase < 0.5;
+  ctx.fillStyle = '#171d24';
+  ctx.fillRect(x - cellW / 2, top, cellW, cellH);
+  ctx.fillStyle = '#3a424a';
+  ctx.fillRect(x - cellW / 2, top, cellW, 2);
+  ctx.fillStyle = '#0a0d11';
+  ctx.fillRect(x - cellW / 2, y - 1, cellW, 3);
+
+  const drawFace = (glyph, upper, scale = 1, dark = 1) => {
     ctx.save();
     ctx.beginPath();
-    ctx.rect(x - width / 2 - padding, top ? y - half : y, width + padding * 2, half + padding);
+    ctx.rect(x - cellW / 2 + 1, upper ? top : y, cellW - 2, cellH / 2);
     ctx.clip();
     ctx.translate(0, y);
-    ctx.scale(1, Math.max(scale, 0.025));
+    ctx.scale(1, Math.max(0.025, scale));
     ctx.translate(0, -y);
-    drawPlainLine(ctx, line, x, y, size, color, stroke, strokeWidth, time, 'none');
+    ctx.globalAlpha = dark;
+    drawPlainLine(ctx, glyph, x, y, size * 0.78, color, stroke, strokeWidth, 0, 'none');
     ctx.restore();
   };
 
-  drawHalf(true, topScale);
-  drawHalf(false, bottomScale);
+  if (phase < 0.08 || phase > 0.92) {
+    const settled = phase > 0.92 ? next : current;
+    drawFace(settled, true);
+    drawFace(settled, false);
+  } else if (firstFlip) {
+    drawFace(current, true);
+    drawFace(current, false, 1 - flap, 0.55);
+    drawFace(next, false, flap, 1);
+  } else {
+    drawFace(current, true, 1 - flap, 0.55);
+    drawFace(next, true, flap, 1);
+    drawFace(next, false);
+  }
+  ctx.fillStyle = 'rgba(255,255,255,.16)';
+  ctx.fillRect(x - cellW / 2, y - 1, cellW, 1);
+  ctx.fillStyle = 'rgba(0,0,0,.25)';
+  ctx.fillRect(x - cellW / 2, y + 1, cellW, 2);
+  return cellW;
+}
 
-  // The thin edge of the moving flap catches a little light as it turns.
-  ctx.save();
-  ctx.globalAlpha = 0.42;
-  ctx.fillStyle = '#0b1118';
-  ctx.fillRect(x - width / 2 - padding, y - size * 0.035, width + padding * 2, size * 0.07);
-  ctx.restore();
+function drawTableLine(ctx, line, x, y, size, color, stroke, strokeWidth, time) {
+  const chars = [...line];
+  const widths = chars.map((char) => Math.max(size * 0.68, ctx.measureText(char).width + size * 0.14));
+  const gap = size * 0.035;
+  let cursor = x - (widths.reduce((sum, width) => sum + width, 0) + gap * Math.max(0, chars.length - 1)) / 2;
+  chars.forEach((char, index) => {
+    const cellW = widths[index];
+    const center = cursor + cellW / 2;
+    const phase = ((time / TABLE_CYCLE + index * 0.13) % 1 + 1) % 1;
+    drawTableGlyph(ctx, char, nextTableGlyph(char), center, y, size, color, stroke, strokeWidth, phase);
+    cursor += cellW + gap;
+  });
 }
 
 export function drawText(ctx, text, { font, size, color, stroke, strokeWidth, gradientAnimation = 'none' }, x, y, time = 0) {
@@ -109,7 +144,6 @@ export function drawText(ctx, text, { font, size, color, stroke, strokeWidth, gr
     const lineY = firstY + index * lineHeight;
     if (gradientAnimation === 'table') {
       drawTableLine(ctx, line, x, lineY, size, color, stroke, strokeWidth, time);
-      drawTableMarks(ctx, line, x, lineY, size, time);
     } else {
       drawPlainLine(ctx, line, x, lineY, size, color, stroke, strokeWidth, time, gradientAnimation);
     }

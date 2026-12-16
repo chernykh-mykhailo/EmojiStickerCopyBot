@@ -14,9 +14,10 @@ function textSize(ctx, layer) {
   const wanted = layer.fontSize || layer.size || TEXT_SIZE;
   if (!layer.fit) return wanted;
   const { width, height } = measureTextBlock(ctx, layer.text, layer.font, wanted);
+  const fittedWidth = width * (layer.tableBoard ? 1.38 : 1);
   const scale = Math.min(
     1,
-    (CANVAS_SIZE * 0.86) / Math.max(width, 1),
+    (CANVAS_SIZE * 0.86) / Math.max(fittedWidth, 1),
     (CANVAS_SIZE * 0.86) / Math.max(height, 1),
   );
   return wanted * scale;
