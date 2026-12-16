@@ -2,7 +2,7 @@
 import { t } from '../core/telegram.js';
 
 const TURN = Math.PI * 2;
-const WAVE_STRIP = 4;
+const WAVE_STRIP = 2;
 
 function transformed(ctx, image, size, { x = 0, y = 0, angle = 0, sx = 1, sy = 1 }) {
   ctx.save();
@@ -16,7 +16,9 @@ function transformed(ctx, image, size, { x = 0, y = 0, angle = 0, sx = 1, sy = 1
 function wave(ctx, image, size, phase, power) {
   const scale = image.height / size;
   for (let y = 0; y < size; y += WAVE_STRIP) {
-    const shift = Math.sin(TURN * (phase + y / size)) * size * 0.07 * power;
+    // Two smooth crests travel through the glyph. Narrow bands keep the
+    // silhouette fluid instead of making it look like a stack of slices.
+    const shift = Math.sin(TURN * (phase - (y / size) * 1.5)) * size * 0.055 * power;
     ctx.drawImage(image, 0, y * scale, image.width, WAVE_STRIP * scale, shift, y, size, WAVE_STRIP);
   }
 }
