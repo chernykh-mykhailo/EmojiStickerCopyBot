@@ -52,11 +52,20 @@ function withOutline(source, { outlineStyle: style, outlineColor, outlineColor2,
   return canvas;
 }
 
-function withGlow(source, { glowStyle: style, glowColor, glowColor2, glowSize }) {
-  if (style !== 'gradient' && style !== 'rainbow') return withShadow(source, glowColor, glowSize, 0);
-  const canvas = createCanvas(source.width, source.height);
-  const ctx = canvas.getContext('2d');
-  // only the shadow: the picture itself is drawn outside the canvas
+function withGlow(source, { glowStyle: style, glowColor, glowColor2, glowSize, glowOpacity = 100 }) {
+  if (style !== 'gradient' && style !== 'rainbow') {
+    const shadowed = withShadow(source, glowColor, glowSize, 0);
+    const result = createCanvas(source.width, source.height);
+    const ctx = result.getContext('2d');
+    ctx.globalAlpha = glowOpacity / 100;
+    ctx.drawImage(shadowed, 0, 0);
+    ctx.globalAlpha = 1;
+    ctx.drawImage(source, 0, 0);
+    return result;
+  }
+  const aura = createCanvas(source.width, source.height);
+  const ctx = aura.getContext('2d');
+  // Draw only the shadow; the original art is composited at full opacity later.
   ctx.shadowColor = '#fff';
   ctx.shadowBlur = glowSize;
   ctx.shadowOffsetX = source.width;
@@ -64,8 +73,13 @@ function withGlow(source, { glowStyle: style, glowColor, glowColor2, glowSize })
   ctx.drawImage(source, -source.width, 0); // twice: a colored glow looks weak otherwise
   ctx.shadowColor = 'transparent';
   recolor(ctx, style, glowColor, glowColor2);
-  ctx.drawImage(source, 0, 0);
-  return canvas;
+  const result = createCanvas(source.width, source.height);
+  const resultCtx = result.getContext('2d');
+  resultCtx.globalAlpha = glowOpacity / 100;
+  resultCtx.drawImage(aura, 0, 0);
+  resultCtx.globalAlpha = 1;
+  resultCtx.drawImage(source, 0, 0);
+  return result;
 }
 
 function withShadow(source, color, blur, offsetY) {

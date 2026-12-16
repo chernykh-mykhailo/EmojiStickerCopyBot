@@ -1,5 +1,5 @@
 // An alphabet pack with a live preview of every letter
-import { card, chips, colorInput } from '../../core/controls.js';
+import { card, chips, colorInput, slider } from '../../core/controls.js';
 import { h } from '../../core/dom.js';
 import { FONTS, loadFont } from '../../core/fonts.js';
 import { createCanvas } from '../../core/media.js';
@@ -69,10 +69,12 @@ function letterEditorView(rerender, start = null) {
       return tile;
     }));
   };
+  let backgroundScale;
   const set = (key) => (value) => {
     style[key] = value;
     if (key === 'color') style.gradientColors = [value, ...style.gradientColors.slice(1)];
     if (key === 'color2') style.gradientColors[style.gradientColors.length - 1] = value;
+    if (key === 'tile' && backgroundScale) backgroundScale.hidden = value === 'none';
     if (key === 'gradient') return rerender();
     redraw();
   };
@@ -96,11 +98,17 @@ function letterEditorView(rerender, start = null) {
       outlineGradient: false,
       pixel: 0,
       shadow: false,
+      shadowOpacity: 60,
+      shadowBlur: 18,
       glow: false,
       glowColor: '#c6f24e',
+      glowSize: 36,
+      glowOpacity: 100,
+      motionIntensity: 100,
       motion: 'none',
       tile: 'none',
       tileColor: '#e63232',
+      tileSize: 100,
     });
     rerender();
   };
@@ -123,6 +131,8 @@ function letterEditorView(rerender, start = null) {
     return button;
   }));
   const color = (key) => colorInput(style[key], set(key));
+  backgroundScale = slider(t('Розмір фону', 'Background size'), 10, 100, style.tileSize, set('tileSize'), 100);
+  backgroundScale.hidden = style.tile === 'none';
   const gradientEditor = () => {
     const preview = h('div', { class: 'gradient-preview' });
     const stops = h('div', { class: 'gradient-stops' });
@@ -214,16 +224,23 @@ function letterEditorView(rerender, start = null) {
       letterColors),
     card(t('Обведення', 'Outline'),
       options('outline', [[0, t('Без', 'None')], [3, t('Тонке', 'Thin')], [6, t('Середнє', 'Medium')], [10, t('Товсте', 'Thick')]]),
+      slider(t('Точна товщина контуру', 'Fine outline width'), 0, 20, style.outline, set('outline'), 0),
       options('outlineGradient', [[false, t('Один колір', 'Solid')], [true, t('Градієнт', 'Gradient')]]),
       h('div', { class: 'row' }, color('outlineColor'), color('outlineColor2'))),
     card(t('Піксельний стиль', 'Pixel style'),
       options('pixel', [[0, t('Вимк.', 'Off')], [24, t('Крупні', 'Large')], [40, t('Середні', 'Medium')], [64, t('Дрібні', 'Small')]])),
     card(t('Фон', 'Background'),
       options('tile', [['none', t('Без фону', 'None')], ['circle', t('Коло', 'Circle')], ['square', t('Квадрат', 'Square')], ['table', t('🚉 Табло', '🚉 Table')]]),
+      backgroundScale,
       swatches,
       h('div', { class: 'row' }, color('tileColor'))),
     card(t('Ефекти', 'Effects'),
       h('div', { class: 'row' }, toggle(t('Тінь', 'Shadow'), 'shadow'), toggle(t('Сяйво', 'Glow'), 'glow'), color('glowColor')),
+      slider(t('Інтенсивність руху', 'Motion intensity'), 0, 100, style.motionIntensity, set('motionIntensity'), 100),
+      slider(t('Яскравість сяйва', 'Glow strength'), 0, 100, style.glowOpacity, set('glowOpacity'), 100),
+      slider(t('Розмір сяйва', 'Glow size'), 0, 80, style.glowSize, set('glowSize'), 36),
+      slider(t('Сила тіні', 'Shadow strength'), 0, 100, style.shadowOpacity, set('shadowOpacity'), 60),
+      slider(t('Розмиття тіні', 'Shadow blur'), 0, 60, style.shadowBlur, set('shadowBlur'), 18),
       options('motion', MOTION_OPTIONS)),
     card(t('Формат паку', 'Pack format'), typePicker,
       h('span', { class: 'muted' }, t('Можна створити як emoji, так і звичайні анімовані стікери.',

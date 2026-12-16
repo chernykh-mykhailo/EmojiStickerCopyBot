@@ -1,5 +1,5 @@
 // Batch word emoji generator inside the letters generator
-import { card, chips, colorInput } from '../../core/controls.js';
+import { card, chips, colorInput, slider } from '../../core/controls.js';
 import { h } from '../../core/dom.js';
 import { FONTS, loadFont } from '../../core/fonts.js';
 import { addPin } from '../../core/pin.js';
@@ -269,14 +269,18 @@ export function wordsView(rerender, start = null) {
     redraw();
   };
 
+  let backgroundScale;
   const set = (key) => (value) => {
     style[key] = value;
     if (key === 'color') style.gradientColors[0] = value;
     if (key === 'color2') style.gradientColors[style.gradientColors.length - 1] = value;
+    if (key === 'tile' && backgroundScale) backgroundScale.hidden = value === 'none';
     redraw();
   };
   const options = (key, values) => chips(values, style[key], set(key));
   const color = (key) => colorInput(style[key], set(key));
+  backgroundScale = slider(t('Розмір фону', 'Background size'), 10, 100, style.tileSize, set('tileSize'), 100);
+  backgroundScale.hidden = style.tile === 'none';
   const toggle = (label, key) => {
     const button = h('button', {
       class: style[key] ? 'on' : '',
@@ -335,9 +339,11 @@ export function wordsView(rerender, start = null) {
       ])),
     card(t('Контур', 'Outline'),
       options('outline', [[0, t('Без', 'Off')], [3, t('Тонкий', 'Thin')], [6, t('Середній', 'Medium')], [10, t('Товстий', 'Thick')]]),
+      slider(t('Точна товщина контуру', 'Fine outline width'), 0, 20, style.outline, set('outline'), 0),
       h('div', { class: 'row' }, color('outlineColor'))),
     card(t('Фон символу', 'Character background'),
       options('tile', [['none', t('Без фону', 'None')], ['circle', t('Коло', 'Circle')], ['square', t('Квадрат', 'Square')], ['table', t('Табло', 'Board')]]),
+      backgroundScale,
       h('div', { class: 'row' }, TILE_COLORS.map((value) => h('button', {
         class: 'swatch',
         style: `background:${value}`,
@@ -346,6 +352,11 @@ export function wordsView(rerender, start = null) {
       })), color('tileColor'))),
     card(t('Ефекти', 'Effects'),
       h('div', { class: 'row' }, toggle(t('Тінь', 'Shadow'), 'shadow'), toggle(t('Сяйво', 'Glow'), 'glow'), color('glowColor')),
+      slider(t('Інтенсивність руху', 'Motion intensity'), 0, 100, style.motionIntensity, set('motionIntensity'), 100),
+      slider(t('Яскравість сяйва', 'Glow strength'), 0, 100, style.glowOpacity, set('glowOpacity'), 100),
+      slider(t('Розмір сяйва', 'Glow size'), 0, 80, style.glowSize, set('glowSize'), 36),
+      slider(t('Сила тіні', 'Shadow strength'), 0, 100, style.shadowOpacity, set('shadowOpacity'), 60),
+      slider(t('Розмиття тіні', 'Shadow blur'), 0, 60, style.shadowBlur, set('shadowBlur'), 18),
       options('pixel', [[0, t('Без пікселів', 'Smooth')], [24, t('Крупні', 'Large')], [40, t('Середні', 'Medium')], [64, t('Дрібні', 'Small')]]),
       options('motion', MOTION_OPTIONS)),
     h('div', { class: 'dock' }, submit),

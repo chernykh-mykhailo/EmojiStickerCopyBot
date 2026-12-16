@@ -34,7 +34,7 @@ export async function packDetail(name, { back, openEditor, openGenerator }) {
           h('button', { class: 'primary', onclick: rename }, '✓'),
         ),
       ),
-      stickerGrid(pack, { reload: load, openEditor }),
+      stickerGrid(pack, { reload: load, openEditor, openGenerator }),
       h('button', {
         class: 'wide',
         onclick: () => openSheet(

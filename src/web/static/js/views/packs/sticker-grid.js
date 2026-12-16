@@ -3,11 +3,11 @@ import { card } from '../../core/controls.js';
 import { h } from '../../core/dom.js';
 import { stickerPreview } from '../../core/sticker-preview.js';
 import { t } from '../../core/telegram.js';
-import { guard, toast } from '../../core/ui.js';
+import { closeSheet, guard, openSheet, toast } from '../../core/ui.js';
 import { startBatch } from '../batch/state.js';
 import { openStickerSheet } from './sticker-sheet.js';
 
-export function stickerGrid(pack, { reload, openEditor }) {
+export function stickerGrid(pack, { reload, openEditor, openGenerator }) {
   const root = h('div');
   let picked = null; // Set of uids while picking
 
@@ -26,11 +26,28 @@ export function stickerGrid(pack, { reload, openEditor }) {
   // made once: picking redraws the grid, the pictures stay
   const previews = pack.stickers.map(stickerPreview);
 
-  const change = () => guard(async () => {
+  const editPicked = () => guard(async () => {
+    closeSheet();
     toast(t('Відкриваю в редакторі…', 'Opening in the editor…'));
     await startBatch(pack, pack.stickers.filter(({ uid }) => picked.has(uid)));
     openEditor();
   });
+  const change = () => {
+    if (!pack.generatorProject) return editPicked();
+    openSheet(
+      h('h2', {}, t('Як редагувати вибрані?', 'How do you want to edit the selection?')),
+      h('button', { class: 'primary wide', onclick: editPicked },
+        t('✂️ Редактор вибраних стікерів', '✂️ Edit the selected stickers')),
+      h('button', { class: 'wide', onclick: () => { closeSheet(); openGenerator(pack, pack.generatorProject); } },
+        pack.generatorProject.mode === 'letters'
+          ? t('🔤 Відкрити проєкт літер', '🔤 Open letter project')
+          : t('🔡 Відкрити проєкт слів', '🔡 Open word project')),
+      h('span', { class: 'muted' }, t(
+        'Генератор відкриє вихідний проєкт усього паку. Щоб змінити лише позначені стікери, вибери редактор.',
+        'The generator opens the source project for the whole pack. Choose the editor to change only the selected stickers.',
+      )),
+    );
+  };
 
   const pickControls = () => {
     const all = picked.size === pack.stickers.length;

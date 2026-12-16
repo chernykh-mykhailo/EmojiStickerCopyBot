@@ -18,6 +18,7 @@ export const createScene = (layers = []) => ({
   glow: false,
   glowColor: '#c6f24e',
   glowSize: 36,
+  glowOpacity: 100,
   glowStyle: 'solid',
   glowColor2: '#38bdf8',
   bg: 'none', // 'picture' | 'color' | 'gradient'
@@ -37,7 +38,7 @@ export const textLayer = (text, props = {}) => placed({
 });
 
 /** box: the square the picture is fitted into at 100% size */
-export const tileLayer = (shape, color) => placed({ kind: 'tile', shape, color });
+export const tileLayer = (shape, color, size = 100) => placed({ kind: 'tile', shape, color, size });
 
 export const imageLayer = (source, props = {}) => placed({
   kind: 'image', source, box: 440, crop: null, cornerColor: '#6d45f0', shapeSize: 100, zoom: 100, shiftX: 0, shiftY: 0, frame: false, frameStyle: 'solid', frameWidth: 18, frameColor: '#ffffff', frameColor2: '#6d45f0', ...props,

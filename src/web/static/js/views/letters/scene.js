@@ -161,11 +161,17 @@ const DEFAULT_STYLE = {
   outlineGradient: false,
   pixel: 0, // cells across the sticker; 0 keeps smooth edges
   shadow: false,
+  shadowOpacity: 60,
+  shadowBlur: 18,
   glow: false,
   glowColor: '#c6f24e',
+  glowSize: 36,
+  glowOpacity: 100,
+  motionIntensity: 100,
   motion: 'none',
   tile: 'none', // none | circle | square | table
   tileColor: '#e63232',
+  tileSize: 100,
 };
 
 export const style = { ...DEFAULT_STYLE, gradientColors: [...DEFAULT_STYLE.gradientColors] };
@@ -190,7 +196,7 @@ const OUTLINE_UNIT = 1.2; // one outline step in text units
 
 export function letterScene(char) {
   const layers = [];
-  if (style.tile !== 'none') layers.push(tileLayer(style.tile, style.tileColor));
+  if (style.tile !== 'none') layers.push(tileLayer(style.tile, style.tileColor, style.tileSize));
   layers.push(textLayer(char, {
     font: style.font,
     // Keep the layer scale large without multiplying the font size twice.
@@ -202,13 +208,13 @@ export function letterScene(char) {
     strokeWidth: style.outline * OUTLINE_UNIT,
     size: LETTER_SIZE,
   }));
-  const { pixel, shadow, glow, glowColor, motion } = style;
-  return { ...createScene(layers), pixel, shadow, glow, glowColor, motion };
+  const { pixel, shadow, shadowOpacity, shadowBlur, glow, glowColor, glowSize, glowOpacity, motionIntensity, motion } = style;
+  return { ...createScene(layers), pixel, shadow, shadowOpacity, shadowBlur, glow, glowColor, glowSize, glowOpacity, intensity: motionIntensity, motion };
 }
 
 export function wordScene(word, scale = 1, position = {}) {
   const layers = [];
-  if (style.tile !== 'none') layers.push(tileLayer(style.tile, style.tileColor));
+  if (style.tile !== 'none') layers.push(tileLayer(style.tile, style.tileColor, style.tileSize));
   layers.push(textLayer(word, {
     x: CANVAS_SIZE / 2 + (position.x || 0),
     y: CANVAS_SIZE / 2 + (position.y || 0),
@@ -223,6 +229,6 @@ export function wordScene(word, scale = 1, position = {}) {
     stroke: style.outlineGradient ? [style.outlineColor, style.outlineColor2] : style.outlineColor,
     strokeWidth: style.outline * OUTLINE_UNIT,
   }));
-  const { pixel, shadow, glow, glowColor, motion } = style;
-  return { ...createScene(layers), pixel, shadow, glow, glowColor, motion };
+  const { pixel, shadow, shadowOpacity, shadowBlur, glow, glowColor, glowSize, glowOpacity, motionIntensity, motion } = style;
+  return { ...createScene(layers), pixel, shadow, shadowOpacity, shadowBlur, glow, glowColor, glowSize, glowOpacity, intensity: motionIntensity, motion };
 }
