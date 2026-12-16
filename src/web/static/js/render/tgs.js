@@ -130,24 +130,29 @@ function animated(valueList) {
 
 function motionTransform(scene) {
   const strength = Math.max(0, Math.min(1, (scene.intensity ?? 50) / 100));
-  const start = [0, [100, 100, 100]];
-  const end = [90, [100, 100, 100]];
-  const scaleFrames = [start, [45, [100, 100, 100]], end, [135, [100, 100, 100]], [180, [100, 100, 100]]];
+  // The regular renderer adds a 40 px safety inset to moving scenes. Bake
+  // that same inset into TGS so vector exports keep the same apparent size.
+  const baseScale = scene.motion === 'none' ? 100 : ((SIDE - 80) / SIDE) * 100;
+  const start = [0, [baseScale, baseScale, 100]];
+  const end = [90, [baseScale, baseScale, 100]];
+  const scaleFrames = [start, [45, [baseScale, baseScale, 100]], end, [135, [baseScale, baseScale, 100]], [180, [baseScale, baseScale, 100]]];
   // Vector paths use canvas coordinates (0..512), so keep their layer position
   // at the canvas center to cancel out the centered anchor below.
   const center = SIDE / 2;
   const positionFrames = [[0, [center, center, 0]], [45, [center, center, 0]], [90, [center, center, 0]], [135, [center, center, 0]], [180, [center, center, 0]]];
   const rotationFrames = [[0, [0]], [45, [0]], [90, [0]], [135, [0]], [180, [0]]];
   if (scene.motion === 'pulse') {
-    scaleFrames[1][1] = scaleFrames[3][1] = [100 + 12 * strength, 100 + 12 * strength, 100];
+    scaleFrames[1][1] = scaleFrames[3][1] = [baseScale * (1 + 0.13 * strength), baseScale * (1 + 0.13 * strength), 100];
   } else if (scene.motion === 'float' || scene.motion === 'wave') {
-    positionFrames[1][1][1] = center - 30 * strength;
-    positionFrames[3][1][1] = center + 30 * strength;
+    positionFrames[1][1][1] = center + SIDE * 0.07 * strength;
+    positionFrames[3][1][1] = center - SIDE * 0.07 * strength;
+    rotationFrames[1][1][0] = (0.06 * 180 / Math.PI) * strength;
+    rotationFrames[3][1][0] = -(0.06 * 180 / Math.PI) * strength;
   } else if (scene.motion === 'jump') {
     positionFrames[1][1][1] = center - 44 * strength;
     positionFrames[3][1][1] = center - 44 * strength;
-    scaleFrames[1][1] = [100 + 6 * strength, 100 - 8 * strength, 100];
-    scaleFrames[3][1] = [100 - 5 * strength, 100 + 5 * strength, 100];
+    scaleFrames[1][1] = [baseScale * (1 + 0.06 * strength), baseScale * (1 - 0.08 * strength), 100];
+    scaleFrames[3][1] = [baseScale * (1 - 0.05 * strength), baseScale * (1 + 0.05 * strength), 100];
   } else if (scene.motion === 'swing') {
     rotationFrames[1][1][0] = -10 * strength;
     rotationFrames[3][1][0] = 10 * strength;
@@ -181,7 +186,7 @@ function shapeLayer(shapes, name, scene, animate = false, index = 1) {
   };
 }
 
-function backgroundLayer(layer) {
+function backgroundLayer(layer, scene) {
   if (!layer) return null;
   const size = SIDE * ((layer.size || 100) / 100) - 40 * ((layer.size || 100) / 100);
   const half = size / 2;
@@ -205,7 +210,7 @@ function backgroundLayer(layer) {
   const fill = { ty: 'fl', c: { a: 0, k: [...parseHex(layer.color), 1] }, o: { a: 0, k: 100 }, r: 1, bm: 0, nm: 'Background fill', mn: 'ADBE Vector Graphic - Fill', hd: false };
   const transform = { ty: 'tr', p: { a: 0, k: [0, 0] }, a: { a: 0, k: [0, 0] }, s: { a: 0, k: [100, 100] }, r: { a: 0, k: 0 }, o: { a: 0, k: 100 }, sk: { a: 0, k: 0 }, sa: { a: 0, k: 0 }, nm: 'Transform' };
   [path, fill, transform].forEach((item, index) => { item.ix = index + 1; });
-  return shapeLayer([{ ty: 'gr', it: [path, fill, transform], nm: 'Background', np: 3, cix: 2, bm: 0, ix: 1, mn: 'ADBE Vector Group', hd: false }], 'Background', null, false, 1);
+  return shapeLayer([{ ty: 'gr', it: [path, fill, transform], nm: 'Background', np: 3, cix: 2, bm: 0, ix: 1, mn: 'ADBE Vector Group', hd: false }], 'Background', scene, true, 1);
 }
 
 export function createTgsAnimation(scene) {
@@ -224,7 +229,7 @@ export function createTgsAnimation(scene) {
   }
   if (!outlines.length) throw new Error('No vector text to export');
   const layers = [];
-  const back = backgroundLayer(scene.layers.find((layer) => layer.kind === 'tile'));
+  const back = backgroundLayer(scene.layers.find((layer) => layer.kind === 'tile'), scene);
   if (back) layers.push(back);
   layers.push(shapeLayer([group(outlines, colors[0], strokeLayer, 'Text')], 'Vector text', scene, true, 2));
   return {
