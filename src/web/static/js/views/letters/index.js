@@ -11,7 +11,7 @@ import { MOTION_OPTIONS } from '../../render/motion.js';
 import { renderScene } from '../../render/render.js';
 import { openPublishSheet } from '../publish.js';
 import { lettersHistory, saveLetters } from './history.js';
-import { ALPHABETS, letterScene, style, STYLE_PRESETS, STYLE_PRESET_OPTIONS, TILE_COLORS } from './scene.js';
+import { ALPHABETS, applyStylePreset, letterScene, style, STYLE_PRESET_OPTIONS, TILE_COLORS } from './scene.js';
 import { wordsView } from './words.js';
 
 const THUMB = 96;
@@ -76,9 +76,7 @@ function letterEditorView(rerender) {
     redraw();
   };
   const preset = (name) => {
-    Object.assign(style, STYLE_PRESETS[name], { preset: name });
-    style.color = style.gradientColors?.[0] || style.color;
-    style.color2 = style.gradientColors?.[1] || style.color2;
+    applyStylePreset(name);
     // Rebuild the controls too, so colors, gradient, glow and motion show the
     // values that the selected preset actually applied.
     rerender();

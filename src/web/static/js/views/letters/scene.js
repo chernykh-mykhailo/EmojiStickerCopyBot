@@ -146,7 +146,7 @@ export const STYLE_PRESET_OPTIONS = [
   ['split_flap', '🚉 Table: split-flap'],
 ];
 
-export const style = {
+const DEFAULT_STYLE = {
   preset: null,
   alphabet: 'uk',
   font: 'Montserrat',
@@ -167,6 +167,23 @@ export const style = {
   tile: 'none', // none | circle | square | table
   tileColor: '#e63232',
 };
+
+export const style = { ...DEFAULT_STYLE, gradientColors: [...DEFAULT_STYLE.gradientColors] };
+
+/** A ready style is a complete starting point, so stale colors/effects never leak across presets. */
+export function applyStylePreset(name) {
+  const alphabet = style.alphabet;
+  Object.keys(style).forEach((key) => {
+    if (!(key in DEFAULT_STYLE)) delete style[key];
+  });
+  Object.assign(style, DEFAULT_STYLE, STYLE_PRESETS[name], {
+    alphabet,
+    preset: name,
+    gradientColors: [...(STYLE_PRESETS[name].gradientColors || DEFAULT_STYLE.gradientColors)],
+  });
+  style.color = style.gradientColors[0] || style.color;
+  style.color2 = style.gradientColors[1] || style.color2;
+}
 
 const LETTER_SIZE = 400; // percent of the base text size, fills most of the sticker
 const OUTLINE_UNIT = 1.2; // one outline step in text units

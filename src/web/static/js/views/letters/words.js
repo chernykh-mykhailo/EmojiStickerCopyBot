@@ -7,7 +7,7 @@ import { t } from '../../core/telegram.js';
 import { guard } from '../../core/ui.js';
 import { renderScene } from '../../render/render.js';
 import { openPublishSheet } from '../publish.js';
-import { STYLE_PRESETS, STYLE_PRESET_OPTIONS, style, wordScene } from './scene.js';
+import { applyStylePreset, STYLE_PRESET_OPTIONS, style, wordScene } from './scene.js';
 
 const MAX_WORDS = 120;
 const MAX_PREVIEW_WORDS = 20;
@@ -95,9 +95,7 @@ export function wordsView(rerender) {
   };
 
   const applyPreset = (name) => {
-    Object.assign(style, STYLE_PRESETS[name], { preset: name });
-    style.color = style.gradientColors?.[0] || style.color;
-    style.color2 = style.gradientColors?.[1] || style.color2;
+    applyStylePreset(name);
     redraw();
   };
 

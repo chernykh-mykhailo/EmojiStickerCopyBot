@@ -39,21 +39,6 @@ function paintFor(ctx, color, y, size, time = 0, animation = 'none') {
   return gradient;
 }
 
-function drawTableMarks(ctx, line, x, y, size, time) {
-  const width = ctx.measureText(line).width;
-  if (!width) return;
-  const phase = ((time % TABLE_CYCLE) + TABLE_CYCLE) % TABLE_CYCLE / TABLE_CYCLE;
-  const sweep = y - size * 0.56 + phase * size * 1.12;
-  ctx.save();
-  ctx.globalAlpha = 0.34;
-  ctx.fillStyle = '#0b1118';
-  ctx.fillRect(x - width / 2, y - size * 0.035, width, size * 0.07);
-  ctx.globalAlpha = 0.3;
-  ctx.fillStyle = '#ffffff';
-  ctx.fillRect(x - width / 2, sweep, width, Math.max(2, size * 0.025));
-  ctx.restore();
-}
-
 function drawTableSweep(ctx, line, x, y, size, color, stroke, strokeWidth, time) {
   drawPlainLine(ctx, line, x, y, size, color, stroke, strokeWidth, time, 'none');
   const width = ctx.measureText(line).width;
