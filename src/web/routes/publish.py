@@ -52,10 +52,16 @@ async def publish(request: web.Request):
 
     if is_new:
         title = title_field(body)
+        needs_repainting = body.get("needsRepainting", False)
+        if not isinstance(needs_repainting, bool):
+            raise ApiError("Invalid adaptive emoji option")
+        if sticker_type != "custom_emoji":
+            needs_repainting = False
         me = await request.app[BOT].get_me()
         name = new_pack_name(title, me.username)
         title = build_pack_title(title)
     else:
+        needs_repainting = False
         pack = await owned_pack(request, str(body["packName"]))
         if (pack.set_type == "custom_emoji") != (sticker_type == "custom_emoji"):
             raise ApiError("This pack has another type")
@@ -73,7 +79,8 @@ async def publish(request: web.Request):
     # one sticker is the editor's work: note which sticker it becomes
     track = body["items"][0]["asset"] if len(items) == 1 else None
     job = PackJob(
-        user_id, request["language"], name, title, sticker_type, is_new, items, track
+        user_id, request["language"], name, title, sticker_type, is_new, items,
+        track, needs_repainting,
     )
     app = request.app
     app[JOBS].start(user_id, publish_pack(app[BOT], app[PACKS], app[STATS], job))

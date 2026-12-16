@@ -33,7 +33,7 @@ const setter = (scene) => (key) => (v) => (scene[key] = v);
 function styled(scene, prefix, styles, redraw) {
   const set = setter(scene);
   const style = scene[`${prefix}Style`];
-  const colors = style === 'rainbow' ? [] : [colorInput(scene[`${prefix}Color`], set(`${prefix}Color`))];
+  const colors = ['rainbow', 'theme-safe'].includes(style) ? [] : [colorInput(scene[`${prefix}Color`], set(`${prefix}Color`))];
   if (style === 'gradient') colors.push(colorInput(scene[`${prefix}Color2`], set(`${prefix}Color2`)));
   const picker = chips(styles, style, (value) => {
     scene[`${prefix}Style`] = value;
@@ -53,7 +53,12 @@ export function effectsPanel(scene = editor.scene) {
       const { colors, picker } = styled(scene, 'outline', STYLES, redraw);
       return {
         colors,
-        settings: [picker, slider(t('Товщина обводки', 'Outline width'), 2, 40, scene.outlineWidth, set('outlineWidth'), 14)],
+        settings: [picker,
+          scene.outlineStyle === 'theme-safe' ? h('span', { class: 'muted' }, t(
+            'Це подвійний контур для контрасту. Автоматичне перефарбування Telegram обирається під час створення нового emoji-паку.',
+            'This is a double outline for contrast. Telegram recoloring is selected when creating a new emoji pack.',
+          )) : null,
+          slider(t('Товщина обводки', 'Outline width'), 2, 40, scene.outlineWidth, set('outlineWidth'), 14)],
       };
     }),
     effect(scene, t('Сяйво', 'Glow'), 'glow', (redraw) => {

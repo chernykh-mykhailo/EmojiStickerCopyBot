@@ -6,6 +6,7 @@ import { CANVAS_SIZE } from './scene.js';
 const HALF = CANVAS_SIZE / 2;
 const SOLID = 128;
 const fits = new Map();
+const softMasks = new Map();
 
 function silhouette(template, props, transform) {
   const canvas = createCanvas(CANVAS_SIZE, CANVAS_SIZE);
@@ -51,4 +52,22 @@ export function shapeMask(template, props, percent = 100, fill = false) {
     ctx.scale((scale * percent) / 100, (scale * percent) / 100);
     ctx.translate(-x, -y);
   });
+}
+
+/** A cached feathered silhouette for gently softened cut-out edges. */
+export function softShapeMask(template, props, percent = 100, fill = false, softness = 0) {
+  const radius = Math.max(0, Math.min(24, Number(softness) || 0));
+  if (!radius) return shapeMask(template, props, percent, fill);
+  const key = `${template.id}|${percent}|${fill}|${radius}`;
+  if (!softMasks.has(key)) {
+    const mask = shapeMask(template, props, percent, fill);
+    const feathered = createCanvas(CANVAS_SIZE, CANVAS_SIZE);
+    const ctx = feathered.getContext('2d');
+    ctx.filter = `blur(${radius}px)`;
+    ctx.drawImage(mask, 0, 0);
+    ctx.filter = 'none';
+    if (softMasks.size >= 12) softMasks.delete(softMasks.keys().next().value);
+    softMasks.set(key, feathered);
+  }
+  return softMasks.get(key);
 }

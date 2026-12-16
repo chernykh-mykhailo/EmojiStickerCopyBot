@@ -39,6 +39,15 @@ function withOutline(source, { outlineStyle: style, outlineColor, outlineColor2,
   const shape = silhouette(source, outlineColor);
   const canvas = grown(shape, width);
   const ctx = canvas.getContext('2d');
+  if (style === 'theme-safe') {
+    // Telegram uses the same custom emoji pixels in light and dark themes.
+    // A dark outer edge and a smaller light inner edge stay legible in both.
+    const result = grown(silhouette(source, '#171923'), width);
+    const resultCtx = result.getContext('2d');
+    resultCtx.drawImage(grown(silhouette(source, '#ffffff'), width * 0.48), 0, 0);
+    resultCtx.drawImage(source, 0, 0);
+    return result;
+  }
   if (style === 'double') {
     // an outer line, a gap, and an inner line hugging the picture
     ctx.globalCompositeOperation = 'destination-out';

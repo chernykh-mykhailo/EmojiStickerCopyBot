@@ -51,8 +51,8 @@ function paintFor(ctx, color, x, y, size, width, time = 0, animation = 'none') {
   return gradient;
 }
 
-function drawTableSweep(ctx, line, x, y, size, color, stroke, strokeWidth, time) {
-  drawPlainLine(ctx, line, x, y, size, color, stroke, strokeWidth, time, 'none');
+function drawTableSweep(ctx, line, x, y, size, color, stroke, strokeWidth, time, themeSafeStroke = false) {
+  drawPlainLine(ctx, line, x, y, size, color, stroke, strokeWidth, time, 'none', themeSafeStroke);
   const width = ctx.measureText(line).width;
   const phase = ((time % TABLE_CYCLE) + TABLE_CYCLE) % TABLE_CYCLE / TABLE_CYCLE;
   const sweepY = y - size * 0.62 + phase * size * 1.24;
@@ -73,10 +73,18 @@ function drawTableSweep(ctx, line, x, y, size, color, stroke, strokeWidth, time)
   ctx.restore();
 }
 
-function drawPlainLine(ctx, line, x, y, size, color, stroke, strokeWidth, time, gradientAnimation) {
+function drawPlainLine(ctx, line, x, y, size, color, stroke, strokeWidth, time, gradientAnimation, themeSafeStroke = false) {
   const width = ctx.measureText(line).width;
   if (strokeWidth > 0) {
     ctx.lineJoin = 'round';
+    if (themeSafeStroke) {
+      ctx.lineWidth = strokeWidth * 4.4;
+      ctx.strokeStyle = '#171923';
+      ctx.strokeText(line, x, y);
+      ctx.lineWidth = strokeWidth * 2.5;
+      ctx.strokeStyle = '#ffffff';
+      ctx.strokeText(line, x, y);
+    }
     ctx.lineWidth = strokeWidth * 2;
     ctx.strokeStyle = paintFor(ctx, stroke, x, y, size, width, time, gradientAnimation);
     ctx.strokeText(line, x, y);
@@ -95,7 +103,7 @@ function nextTableGlyph(glyph) {
   return glyph === upper ? next : next.toLowerCase();
 }
 
-function drawTableGlyph(ctx, current, next, x, y, size, color, stroke, strokeWidth, phase) {
+function drawTableGlyph(ctx, current, next, x, y, size, color, stroke, strokeWidth, phase, themeSafeStroke = false) {
   const advance = ctx.measureText(current).width;
   const cellW = Math.max(size * 0.68, advance + size * 0.14);
   const cellH = size * 1.16;
@@ -116,7 +124,7 @@ function drawTableGlyph(ctx, current, next, x, y, size, color, stroke, strokeWid
     ctx.scale(1, Math.max(0.025, scale));
     ctx.translate(0, -y);
     ctx.globalAlpha = dark;
-    drawPlainLine(ctx, glyph, x, y, size * 0.78, color, stroke, strokeWidth, 0, 'none');
+    drawPlainLine(ctx, glyph, x, y, size * 0.78, color, stroke, strokeWidth, 0, 'none', themeSafeStroke);
     ctx.restore();
   };
 
@@ -145,7 +153,7 @@ function drawTableGlyph(ctx, current, next, x, y, size, color, stroke, strokeWid
   return cellW;
 }
 
-function drawTableLine(ctx, line, x, y, size, color, stroke, strokeWidth, time) {
+function drawTableLine(ctx, line, x, y, size, color, stroke, strokeWidth, time, themeSafeStroke = false) {
   const chars = [...line];
   const widths = chars.map((char) => Math.max(size * 0.68, ctx.measureText(char).width + size * 0.14));
   const gap = size * 0.035;
@@ -154,12 +162,12 @@ function drawTableLine(ctx, line, x, y, size, color, stroke, strokeWidth, time) 
     const cellW = widths[index];
     const center = cursor + cellW / 2;
     const phase = ((time / TABLE_CYCLE) % 1 + 1) % 1;
-    drawTableGlyph(ctx, char, nextTableGlyph(char), center, y, size, color, stroke, strokeWidth, phase);
+    drawTableGlyph(ctx, char, nextTableGlyph(char), center, y, size, color, stroke, strokeWidth, phase, themeSafeStroke);
     cursor += cellW + gap;
   });
 }
 
-export function drawText(ctx, text, { font, size, color, stroke, strokeWidth, gradientAnimation = 'none' }, x, y, time = 0) {
+export function drawText(ctx, text, { font, size, color, stroke, strokeWidth, gradientAnimation = 'none', themeSafeStroke = false }, x, y, time = 0) {
   ctx.font = fontSpec(font, size);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -169,11 +177,11 @@ export function drawText(ctx, text, { font, size, color, stroke, strokeWidth, gr
   lines.forEach((line, index) => {
     const lineY = firstY + index * lineHeight;
     if (gradientAnimation === 'table') {
-      drawTableLine(ctx, line, x, lineY, size, color, stroke, strokeWidth, time);
+      drawTableLine(ctx, line, x, lineY, size, color, stroke, strokeWidth, time, themeSafeStroke);
     } else if (gradientAnimation === 'table_sweep') {
-      drawTableSweep(ctx, line, x, lineY, size, color, stroke, strokeWidth, time);
+      drawTableSweep(ctx, line, x, lineY, size, color, stroke, strokeWidth, time, themeSafeStroke);
     } else {
-      drawPlainLine(ctx, line, x, lineY, size, color, stroke, strokeWidth, time, gradientAnimation);
+      drawPlainLine(ctx, line, x, lineY, size, color, stroke, strokeWidth, time, gradientAnimation, themeSafeStroke);
     }
   });
 }

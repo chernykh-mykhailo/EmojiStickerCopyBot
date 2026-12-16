@@ -372,6 +372,11 @@ export function wordsView(rerender, start = null, onFormatChange = () => {}) {
       })), color('tileColor'))),
     card(t('Ефекти', 'Effects'),
       h('div', { class: 'row' }, toggle(t('Тінь', 'Shadow'), 'shadow'), toggle(t('Сяйво', 'Glow'), 'glow'), color('glowColor')),
+      toggle(t('Подвійний контур', 'Double outline'), 'themeSafe'),
+      style.themeSafe ? h('span', { class: 'muted' }, t(
+        'Візуальний контур для кращого контрасту на різному тлі. Автоматичне перефарбування Telegram вмикається окремо під час створення нового паку емодзі.',
+        'A visual outline for contrast on varied backgrounds. Enable Telegram recoloring separately when creating a new emoji pack.',
+      )) : null,
       slider(t('Інтенсивність руху', 'Motion intensity'), 0, 100, style.motionIntensity, set('motionIntensity'), 100),
       slider(t('Яскравість сяйва', 'Glow strength'), 0, 100, style.glowOpacity, set('glowOpacity'), 100),
       slider(t('Розмір сяйва', 'Glow size'), 0, 80, style.glowSize, set('glowSize'), 36),

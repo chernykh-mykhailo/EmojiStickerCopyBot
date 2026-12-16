@@ -5,7 +5,7 @@ import { adjust, isAdjusted } from './adjust.js';
 import { cornerZoom, fillCorners } from './corners.js';
 import { frameImage } from './frame.js';
 import { CANVAS_SIZE, shapeLayer } from './scene.js';
-import { shapeFit, shapeMask } from './shape-mask.js';
+import { shapeFit, shapeMask, softShapeMask } from './shape-mask.js';
 import { drawFittedText, drawText, measureText, measureTextBlock } from './text.js';
 
 const TEXT_SIZE = 90;
@@ -50,7 +50,7 @@ function photoInShape(template, layer, time) {
   adjust(result, layer); // before the corners and the frame, which keep their colours
   fillCorners(ctx, layer, place, time);
   ctx.globalCompositeOperation = 'destination-in';
-  ctx.drawImage(shapeMask(template, layer, layer.shapeSize, layer.fillSticker), 0, 0);
+  ctx.drawImage(softShapeMask(template, layer, layer.shapeSize, layer.fillSticker, layer.edgeSoftness), 0, 0);
   ctx.globalCompositeOperation = 'source-over';
   return result;
 }

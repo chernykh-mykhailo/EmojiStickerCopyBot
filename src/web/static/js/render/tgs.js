@@ -105,7 +105,18 @@ function pathShape(points, index) {
 function group(paths, colors, layer, name) {
   const items = paths.map(pathShape);
   items.push(fillShape(colors, `${name} fill`));
-  if (layer?.stroke && layer.strokeWidth > 0) {
+  if (layer?.themeSafeStroke && layer.strokeWidth > 0) {
+    items.push({
+      ty: 'st', c: { a: 0, k: [...parseHex('#171923'), 1] }, o: { a: 0, k: 100 },
+      w: { a: 0, k: layer.strokeWidth * (layer.size / 100) * 2.2 }, lc: 2, lj: 2, ml: 4, bm: 0,
+      nm: `${name} dark contrast outline`, mn: 'ADBE Vector Graphic - Stroke', hd: false,
+    });
+    items.push({
+      ty: 'st', c: { a: 0, k: [...parseHex('#ffffff'), 1] }, o: { a: 0, k: 100 },
+      w: { a: 0, k: layer.strokeWidth * (layer.size / 100) * 1.25 }, lc: 2, lj: 2, ml: 4, bm: 0,
+      nm: `${name} light contrast outline`, mn: 'ADBE Vector Graphic - Stroke', hd: false,
+    });
+  } else if (layer?.stroke && layer.strokeWidth > 0) {
     items.push({
       ty: 'st', c: { a: 0, k: [...parseHex(layer.stroke), 1] }, o: { a: 0, k: 100 },
       w: { a: 0, k: layer.strokeWidth * (layer.size / 100) }, lc: 2, lj: 2, ml: 4, bm: 0,

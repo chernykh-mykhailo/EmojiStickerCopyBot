@@ -172,6 +172,7 @@ const DEFAULT_STYLE = {
   tile: 'none', // none | circle | square | table
   tileColor: '#e63232',
   tileSize: 100,
+  themeSafe: false,
 };
 
 export const style = { ...DEFAULT_STYLE, gradientColors: [...DEFAULT_STYLE.gradientColors] };
@@ -205,7 +206,8 @@ export function letterScene(char) {
     color: style.gradient ? (style.gradientColors || [style.color, style.color2]) : style.color,
     gradientAnimation: style.gradientAnimation,
     stroke: style.outlineGradient ? [style.outlineColor, style.outlineColor2] : style.outlineColor,
-    strokeWidth: style.outline * OUTLINE_UNIT,
+    strokeWidth: (style.outline || (style.themeSafe ? 4 : 0)) * OUTLINE_UNIT,
+    themeSafeStroke: style.themeSafe,
     size: LETTER_SIZE,
   }));
   const { pixel, shadow, shadowOpacity, shadowBlur, glow, glowColor, glowSize, glowOpacity, motionIntensity, motion } = style;
@@ -227,7 +229,8 @@ export function wordScene(word, scale = 1, position = {}) {
     color: style.gradient ? (style.gradientColors || [style.color, style.color2]) : style.color,
     gradientAnimation: style.gradientAnimation,
     stroke: style.outlineGradient ? [style.outlineColor, style.outlineColor2] : style.outlineColor,
-    strokeWidth: style.outline * OUTLINE_UNIT,
+    strokeWidth: (style.outline || (style.themeSafe ? 4 : 0)) * OUTLINE_UNIT,
+    themeSafeStroke: style.themeSafe,
   }));
   const { pixel, shadow, shadowOpacity, shadowBlur, glow, glowColor, glowSize, glowOpacity, motionIntensity, motion } = style;
   return { ...createScene(layers), pixel, shadow, shadowOpacity, shadowBlur, glow, glowColor, glowSize, glowOpacity, intensity: motionIntensity, motion };

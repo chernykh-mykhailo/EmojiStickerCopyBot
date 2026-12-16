@@ -54,12 +54,15 @@ class ImageProcessor:
         # Telegram likes WebP for stickers/emojis now
         # For emojis, we MUST stay under 64KB.
         if size <= 100:
-            quality = 95
-            new_img.save(out, format="WEBP", quality=quality, lossy=True)
-            while out.tell() > 64000 and quality > 10:
-                quality -= 10
-                out = io.BytesIO()
-                new_img.save(out, format="WEBP", quality=quality, lossy=True)
+            new_img.save(out, format="WEBP", lossless=True)
+            if out.tell() > 64000:
+                # Preserve exact pixels whenever possible; only use lossy WebP
+                # as a fallback when Telegram's custom-emoji cap requires it.
+                for quality in range(95, 0, -10):
+                    out = io.BytesIO()
+                    new_img.save(out, format="WEBP", quality=quality, lossy=True)
+                    if out.tell() <= 64000:
+                        break
         else:
             new_img.save(out, format="WEBP", lossless=True)
 

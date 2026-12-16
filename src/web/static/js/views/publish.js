@@ -10,13 +10,13 @@ import { uploadSticker } from '../render/export.js';
 
 const NEW_PACK = '';
 
-async function publish(scenes, { type, packName, title, emojis, project }, onProgress) {
+async function publish(scenes, { type, packName, title, emojis, project, needsRepainting }, onProgress) {
   const items = [];
   for (const scene of scenes) {
     items.push({ asset: await uploadSticker(scene, type, project?.outputFormat || 'webm'), emojis });
     onProgress(items.length);
   }
-  await api('/publish', { method: 'POST', json: { type, packName, title, items, project } });
+  await api('/publish', { method: 'POST', json: { type, packName, title, items, project, needsRepainting } });
   return items.map((item) => item.asset);
 }
 
@@ -37,14 +37,28 @@ function showQueued() {
 /** onSent(assets) runs once the bot has accepted the stickers */
 export async function openPublishSheet(scenes, onSent, initialType = 'custom_emoji', initialPackName = '', project = null) {
   const { packs } = await api('/packs');
-  const form = { type: initialType, packName: NEW_PACK };
+  const form = { type: initialType, packName: NEW_PACK, needsRepainting: false };
 
   const title = h('input', { type: 'text', placeholder: t('Назва паку', 'Pack title'), maxLength: 50 });
   const emoji = h('input', { type: 'text', value: '⭐', maxLength: 16 });
+  const repainting = h('input', {
+    type: 'checkbox',
+    onchange: () => (form.needsRepainting = repainting.checked),
+  });
+  const repaintingOption = h('label', { class: 'checkrow' },
+    repainting,
+    h('span', {}, t('Адаптивні емодзі · колір тексту й теми', 'Adaptive emoji · text and theme color')),
+  );
+  const repaintingHelp = h('span', { class: 'muted' }, t(
+    'Telegram перефарбовує емодзі під колір тексту чи контексту, тому власні кольори зображення можуть зникнути. Параметр задається лише для нового паку.',
+    'Telegram recolors emoji to the text or context color, so image colors may be lost. This option is set only for a new pack.',
+  ));
+  const repaintingControl = h('div', {}, repaintingOption, repaintingHelp);
   const target = h('select', {
     onchange: () => {
       form.packName = target.value;
       title.hidden = Boolean(target.value);
+      repaintingControl.hidden = form.type !== 'custom_emoji' || Boolean(target.value);
     },
   });
   const fillTargets = () => {
@@ -57,6 +71,7 @@ export async function openPublishSheet(scenes, onSent, initialType = 'custom_emo
     );
     target.value = form.packName;
     title.hidden = Boolean(form.packName);
+    repaintingControl.hidden = form.type !== 'custom_emoji' || Boolean(form.packName);
   };
   fillTargets();
 
@@ -96,6 +111,7 @@ export async function openPublishSheet(scenes, onSent, initialType = 'custom_emo
     ),
     target,
     title,
+    repaintingControl,
     h('h2', {}, t('Звʼязаний емодзі', 'Related emoji')),
     emoji,
     h('span', { class: 'muted' }, t('Тільки емодзі: текст і літери ігноруються', 'Emoji only: text and letters are ignored')),

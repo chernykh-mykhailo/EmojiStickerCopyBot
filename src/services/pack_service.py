@@ -32,6 +32,7 @@ class PackService:
         title: str,
         stickers: list[InputSticker],
         sticker_type: str,
+        needs_repainting: bool = False,
     ):
         """Wrapper for bot.create_new_sticker_set and DB registration"""
         title = build_pack_title(title)
@@ -44,6 +45,7 @@ class PackService:
                 sticker_type="regular"
                 if sticker_type != "custom_emoji"
                 else "custom_emoji",
+                needs_repainting=needs_repainting if sticker_type == "custom_emoji" else None,
             )
         )
         await self.sticker_repo.create(

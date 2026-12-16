@@ -3,6 +3,27 @@ import { box, paint, polygon, radial, stroke } from './paint.js';
 
 export const OBJECTS = [
   {
+    id: 'rounded-light',
+    draw(ctx, c) {
+      paint(ctx, c, () => ctx.roundRect(24, 24, 464, 464, 42));
+      return box(76, 182, 360, 148);
+    },
+  },
+  {
+    id: 'rounded-strong',
+    draw(ctx, c) {
+      paint(ctx, c, () => ctx.roundRect(24, 24, 464, 464, 132));
+      return box(88, 184, 336, 144);
+    },
+  },
+  {
+    id: 'flower',
+    draw(ctx, c) {
+      paint(ctx, c, () => polygon(ctx, radial(10, 238, 190)));
+      return box(112, 184, 288, 144);
+    },
+  },
+  {
     id: 'heart',
     draw(ctx, c) {
       paint(ctx, c, () => {

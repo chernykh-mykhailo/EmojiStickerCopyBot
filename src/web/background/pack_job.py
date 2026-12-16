@@ -31,6 +31,7 @@ class PackJob:
     is_new: bool
     items: list[tuple[Asset, list[str]]]
     track: str | None = None  # asset id to remember the resulting sticker under
+    needs_repainting: bool = False
     accepted: float = field(default_factory=time.monotonic)
 
 
@@ -50,7 +51,8 @@ async def publish_pack(
         if job.is_new:
             first = await input_sticker(*job.items[0])
             await packs.create_new_set(
-                job.user_id, job.name, job.title, [first], job.sticker_type
+                job.user_id, job.name, job.title, [first], job.sticker_type,
+                needs_repainting=job.needs_repainting,
             )
             added = 1
             await asyncio.sleep(NEW_SET_SETTLE)

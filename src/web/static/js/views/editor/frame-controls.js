@@ -9,6 +9,7 @@ export const STYLES = [
   ['dashed', t('Пунктир', 'Dashed')],
   ['gradient', t('Градієнт', 'Gradient')],
   ['rainbow', t('Веселка', 'Rainbow')],
+  ['theme-safe', t('Для світлої й темної теми', 'Light and dark themes')],
 ];
 
 export function frameControls(layer, onChange) {
@@ -24,13 +25,17 @@ export function frameControls(layer, onChange) {
   return [
     h('div', { class: 'row' },
       toggle,
-      layer.frameStyle === 'rainbow' ? null : colorInput(layer.frameColor, (v) => (layer.frameColor = v)),
+      ['rainbow', 'theme-safe'].includes(layer.frameStyle) ? null : colorInput(layer.frameColor, (v) => (layer.frameColor = v)),
       layer.frameStyle === 'gradient' ? colorInput(layer.frameColor2, (v) => (layer.frameColor2 = v)) : null,
     ),
     chips(STYLES, layer.frameStyle, (style) => {
       layer.frameStyle = style;
       onChange(); // the color pickers depend on the style
     }),
+    layer.frameStyle === 'theme-safe' ? h('span', { class: 'muted' }, t(
+      'Подвійний контур для контрасту на різному тлі.',
+      'A double outline for contrast on varied backgrounds.',
+    )) : null,
     slider(t('Товщина рамки', 'Frame width'), 4, 56, layer.frameWidth, (v) => (layer.frameWidth = v), 18),
   ];
 }

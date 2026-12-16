@@ -46,6 +46,21 @@ function build(layer) {
   const mask = shapeMask(findTemplate(layer.crop), {}, layer.shapeSize, true);
   const canvas = layer.frameStyle === 'double' ? doubleRing(mask, layer.frameWidth) : ring(mask, layer.frameWidth);
   const ctx = canvas.getContext('2d');
+  if (layer.frameStyle === 'theme-safe') {
+    const tint = (color, depth) => {
+      const line = ring(mask, depth);
+      const lineCtx = line.getContext('2d');
+      lineCtx.globalCompositeOperation = 'source-in';
+      lineCtx.fillStyle = color;
+      lineCtx.fillRect(0, 0, line.width, line.height);
+      return line;
+    };
+    const result = createCanvas(CANVAS_SIZE, CANVAS_SIZE);
+    const resultCtx = result.getContext('2d');
+    resultCtx.drawImage(tint('#171923', layer.frameWidth), 0, 0);
+    resultCtx.drawImage(tint('#ffffff', layer.frameWidth * 0.48), 0, 0);
+    return result;
+  }
   if (layer.frameStyle === 'dashed') cutDashes(ctx);
   recolor(ctx, layer.frameStyle, layer.frameColor, layer.frameColor2);
   return canvas;
