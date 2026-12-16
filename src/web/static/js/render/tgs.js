@@ -133,25 +133,28 @@ function motionTransform(scene) {
   const start = [0, [100, 100, 100]];
   const end = [90, [100, 100, 100]];
   const scaleFrames = [start, [45, [100, 100, 100]], end, [135, [100, 100, 100]], [180, [100, 100, 100]]];
-  const positionFrames = [[0, [0, 0, 0]], [45, [0, 0, 0]], [90, [0, 0, 0]], [135, [0, 0, 0]], [180, [0, 0, 0]]];
+  // Vector paths use canvas coordinates (0..512), so keep their layer position
+  // at the canvas center to cancel out the centered anchor below.
+  const center = SIDE / 2;
+  const positionFrames = [[0, [center, center, 0]], [45, [center, center, 0]], [90, [center, center, 0]], [135, [center, center, 0]], [180, [center, center, 0]]];
   const rotationFrames = [[0, [0]], [45, [0]], [90, [0]], [135, [0]], [180, [0]]];
   if (scene.motion === 'pulse') {
     scaleFrames[1][1] = scaleFrames[3][1] = [100 + 12 * strength, 100 + 12 * strength, 100];
   } else if (scene.motion === 'float' || scene.motion === 'wave') {
-    positionFrames[1][1][1] = -30 * strength;
-    positionFrames[3][1][1] = 30 * strength;
+    positionFrames[1][1][1] = center - 30 * strength;
+    positionFrames[3][1][1] = center + 30 * strength;
   } else if (scene.motion === 'jump') {
-    positionFrames[1][1][1] = -44 * strength;
-    positionFrames[3][1][1] = -44 * strength;
+    positionFrames[1][1][1] = center - 44 * strength;
+    positionFrames[3][1][1] = center - 44 * strength;
     scaleFrames[1][1] = [100 + 6 * strength, 100 - 8 * strength, 100];
     scaleFrames[3][1] = [100 - 5 * strength, 100 + 5 * strength, 100];
   } else if (scene.motion === 'swing') {
     rotationFrames[1][1][0] = -10 * strength;
     rotationFrames[3][1][0] = 10 * strength;
   } else if (scene.motion === 'shake') {
-    positionFrames[1][1][0] = -12 * strength;
-    positionFrames[2][1][0] = 12 * strength;
-    positionFrames[3][1][0] = -12 * strength;
+    positionFrames[1][1][0] = center - 12 * strength;
+    positionFrames[2][1][0] = center + 12 * strength;
+    positionFrames[3][1][0] = center - 12 * strength;
   } else if (scene.motion === 'spin') {
     rotationFrames[4][1][0] = 360;
   } else if (scene.motion === 'flip') {
