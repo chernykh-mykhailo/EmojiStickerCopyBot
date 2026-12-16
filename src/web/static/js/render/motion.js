@@ -2,7 +2,7 @@
 import { t } from '../core/telegram.js';
 
 const TURN = Math.PI * 2;
-const WAVE_STRIP = 2;
+const WAVE_STRIP = 6;
 
 function transformed(ctx, image, size, { x = 0, y = 0, angle = 0, sx = 1, sy = 1 }) {
   ctx.save();

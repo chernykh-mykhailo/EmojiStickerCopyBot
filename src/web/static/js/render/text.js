@@ -18,12 +18,24 @@ export function measureTextBlock(ctx, text, font, size) {
 // A color may be a [top, bottom] pair or a list of gradient stops. The
 // animation is deliberately rendered in the browser so every exported frame
 // has the same look as the live preview.
-function paintFor(ctx, color, y, size, time = 0, animation = 'none') {
+function paintFor(ctx, color, x, y, size, width, time = 0, animation = 'none') {
   if (!Array.isArray(color)) return color;
   const colors = color.length > 2 ? color : [color[0], color[1]];
   const shimmer = animation === 'shimmer';
   const rainbow = animation === 'rainbow';
   const phase = ((time % 2) + 2) % 2 / 2;
+  if (rainbow) {
+    // Keep the entire palette visible across each glyph. Repeating the stops
+    // lets the gradient travel one full palette width and loop seamlessly.
+    const span = Math.max(width, size * 0.5);
+    const gradient = ctx.createLinearGradient(
+      x - span * 1.5 - phase * span, y,
+      x + span * 1.5 - phase * span, y,
+    );
+    const stops = [...colors, ...colors, ...colors];
+    stops.forEach((stop, index) => gradient.addColorStop(index / (stops.length - 1), stop));
+    return gradient;
+  }
   // Rotate a wide, repeated gradient around the glyph. Rotation gives a
   // seamless loop, so the first color never becomes a long frozen frame at
   // the cycle boundary.
@@ -62,13 +74,14 @@ function drawTableSweep(ctx, line, x, y, size, color, stroke, strokeWidth, time)
 }
 
 function drawPlainLine(ctx, line, x, y, size, color, stroke, strokeWidth, time, gradientAnimation) {
+  const width = ctx.measureText(line).width;
   if (strokeWidth > 0) {
     ctx.lineJoin = 'round';
     ctx.lineWidth = strokeWidth * 2;
-    ctx.strokeStyle = paintFor(ctx, stroke, y, size, time, gradientAnimation);
+    ctx.strokeStyle = paintFor(ctx, stroke, x, y, size, width, time, gradientAnimation);
     ctx.strokeText(line, x, y);
   }
-  ctx.fillStyle = paintFor(ctx, color, y, size, time, gradientAnimation);
+  ctx.fillStyle = paintFor(ctx, color, x, y, size, width, time, gradientAnimation);
   ctx.fillText(line, x, y);
 }
 
