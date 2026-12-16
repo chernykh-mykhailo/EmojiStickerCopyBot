@@ -85,11 +85,14 @@ function drawPlainLine(ctx, line, x, y, size, color, stroke, strokeWidth, time, 
   ctx.fillText(line, x, y);
 }
 
-const TABLE_GLYPHS = [...' ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,:!?+-/'];
+const TABLE_GLYPHS = [...' АБВГҐДЕЄЖЗИІЇЙКЛМНОПРСТУФХЦЧШЩЬЮЯABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,:!?+-/'];
 
 function nextTableGlyph(glyph) {
-  const index = TABLE_GLYPHS.indexOf(glyph.toUpperCase());
-  return index < 0 ? glyph : TABLE_GLYPHS[(index + 1) % TABLE_GLYPHS.length];
+  const upper = glyph.toUpperCase();
+  const index = TABLE_GLYPHS.indexOf(upper);
+  if (index < 0) return glyph;
+  const next = TABLE_GLYPHS[(index + 1) % TABLE_GLYPHS.length];
+  return glyph === upper ? next : next.toLowerCase();
 }
 
 function drawTableGlyph(ctx, current, next, x, y, size, color, stroke, strokeWidth, phase) {
@@ -97,8 +100,6 @@ function drawTableGlyph(ctx, current, next, x, y, size, color, stroke, strokeWid
   const cellW = Math.max(size * 0.68, advance + size * 0.14);
   const cellH = size * 1.16;
   const top = y - cellH / 2;
-  const flap = phase < 0.5 ? phase * 2 : (phase - 0.5) * 2;
-  const firstFlip = phase < 0.5;
   ctx.fillStyle = '#171d24';
   ctx.fillRect(x - cellW / 2, top, cellW, cellH);
   ctx.fillStyle = '#3a424a';
@@ -119,17 +120,22 @@ function drawTableGlyph(ctx, current, next, x, y, size, color, stroke, strokeWid
     ctx.restore();
   };
 
-  if (phase < 0.08 || phase > 0.92) {
-    const settled = phase > 0.92 ? next : current;
-    drawFace(settled, true);
-    drawFace(settled, false);
-  } else if (firstFlip) {
+  if (phase < 0.38) {
     drawFace(current, true);
-    drawFace(current, false, 1 - flap, 0.55);
-    drawFace(next, false, flap, 1);
+    drawFace(current, false);
+  } else if (phase < 0.62) {
+    // Both halves share the same turn angle: the old glyph folds away as
+    // one flap and the next glyph unfolds in the exact same frame.
+    const progress = (phase - 0.38) / 0.24;
+    const angle = progress * Math.PI;
+    const oldScale = Math.max(0.025, Math.cos(angle / 2));
+    const newScale = Math.max(0.025, Math.sin(angle / 2));
+    drawFace(current, true, oldScale, 1 - progress * 0.45);
+    drawFace(current, false, oldScale, 1 - progress * 0.45);
+    drawFace(next, true, newScale, 0.55 + progress * 0.45);
+    drawFace(next, false, newScale, 0.55 + progress * 0.45);
   } else {
-    drawFace(current, true, 1 - flap, 0.55);
-    drawFace(next, true, flap, 1);
+    drawFace(next, true);
     drawFace(next, false);
   }
   ctx.fillStyle = 'rgba(255,255,255,.16)';
@@ -147,7 +153,7 @@ function drawTableLine(ctx, line, x, y, size, color, stroke, strokeWidth, time) 
   chars.forEach((char, index) => {
     const cellW = widths[index];
     const center = cursor + cellW / 2;
-    const phase = ((time / TABLE_CYCLE + index * 0.13) % 1 + 1) % 1;
+    const phase = ((time / TABLE_CYCLE) % 1 + 1) % 1;
     drawTableGlyph(ctx, char, nextTableGlyph(char), center, y, size, color, stroke, strokeWidth, phase);
     cursor += cellW + gap;
   });
