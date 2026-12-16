@@ -23,7 +23,8 @@ const PRESET_LABELS = {
   '🫧 Bounce': '🫧 Пружинка',
   '💡 Glowing font': '💡 Сяючий шрифт',
   '📼 Retro font': '📼 Ретро шрифт',
-  '🚉 Table board': '🚉 Табло',
+  '🚉 Table: light sweep': '🚉 Табло: світловий прохід',
+  '🚉 Table: split-flap': '🚉 Табло: перегортання',
 };
 
 export function wordsView(rerender) {

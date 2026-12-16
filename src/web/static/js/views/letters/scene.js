@@ -99,7 +99,22 @@ export const STYLE_PRESETS = {
     outline: 3,
     outlineColor: '#1b1630',
   },
-  table: {
+  table_sweep: {
+    gradient: false,
+    gradientAnimation: 'table_sweep',
+    font: 'Teko',
+    color: '#f1f3e8',
+    color2: '#f1f3e8',
+    outline: 2,
+    outlineColor: '#0b1118',
+    outlineGradient: false,
+    glow: false,
+    shadow: true,
+    tile: 'table',
+    tileColor: '#27303a',
+    motion: 'none',
+  },
+  split_flap: {
     gradient: false,
     gradientAnimation: 'table',
     font: 'Teko',
@@ -127,7 +142,8 @@ export const STYLE_PRESET_OPTIONS = [
   ['bounce', '🫧 Bounce'],
   ['glowing', '💡 Glowing font'],
   ['retro', '📼 Retro font'],
-  ['table', '🚉 Table board'],
+  ['table_sweep', '🚉 Table: light sweep'],
+  ['split_flap', '🚉 Table: split-flap'],
 ];
 
 export const style = {

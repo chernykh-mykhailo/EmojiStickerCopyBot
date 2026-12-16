@@ -54,6 +54,28 @@ function drawTableMarks(ctx, line, x, y, size, time) {
   ctx.restore();
 }
 
+function drawTableSweep(ctx, line, x, y, size, color, stroke, strokeWidth, time) {
+  drawPlainLine(ctx, line, x, y, size, color, stroke, strokeWidth, time, 'none');
+  const width = ctx.measureText(line).width;
+  const phase = ((time % TABLE_CYCLE) + TABLE_CYCLE) % TABLE_CYCLE / TABLE_CYCLE;
+  const sweepY = y - size * 0.62 + phase * size * 1.24;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(x - width / 2 - size * 0.08, y - size * 0.62, width + size * 0.16, size * 1.24);
+  ctx.clip();
+  ctx.globalAlpha = 0.24;
+  ctx.fillStyle = '#0b1118';
+  ctx.fillRect(x - width / 2 - size * 0.08, y - size * 0.025, width + size * 0.16, size * 0.05);
+  const sheen = ctx.createLinearGradient(0, sweepY - size * 0.12, 0, sweepY + size * 0.12);
+  sheen.addColorStop(0, 'rgba(255,255,255,0)');
+  sheen.addColorStop(0.5, 'rgba(255,245,210,.48)');
+  sheen.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = sheen;
+  ctx.fillRect(x - width / 2 - size * 0.08, sweepY - size * 0.12, width + size * 0.16, size * 0.24);
+  ctx.restore();
+}
+
 function drawPlainLine(ctx, line, x, y, size, color, stroke, strokeWidth, time, gradientAnimation) {
   if (strokeWidth > 0) {
     ctx.lineJoin = 'round';
@@ -144,6 +166,8 @@ export function drawText(ctx, text, { font, size, color, stroke, strokeWidth, gr
     const lineY = firstY + index * lineHeight;
     if (gradientAnimation === 'table') {
       drawTableLine(ctx, line, x, lineY, size, color, stroke, strokeWidth, time);
+    } else if (gradientAnimation === 'table_sweep') {
+      drawTableSweep(ctx, line, x, lineY, size, color, stroke, strokeWidth, time);
     } else {
       drawPlainLine(ctx, line, x, lineY, size, color, stroke, strokeWidth, time, gradientAnimation);
     }
