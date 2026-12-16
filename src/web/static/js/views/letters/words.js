@@ -11,7 +11,7 @@ import { applyStylePreset, STYLE_PRESET_OPTIONS, style, wordScene } from './scen
 
 const MAX_WORDS = 120;
 const MAX_PREVIEW_WORDS = 20;
-const PREVIEW_SIZE = 112;
+const PREVIEW_SIZE = 76;
 const PRESET_LABELS = {
   '🌈 Rainbow': '🌈 Веселка',
   '💗 Pink shimmer': '💗 Рожевий відблиск',
