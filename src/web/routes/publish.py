@@ -71,7 +71,7 @@ async def publish(request: web.Request):
     request.app[JOBS].ensure_room(user_id)
     project = body.get("project")
     if project is not None:
-        if not isinstance(project, dict) or project.get("mode") not in {"letters", "words"}:
+        if not isinstance(project, dict) or project.get("mode") not in {"letters", "words", "symbols"}:
             raise ApiError("Invalid generator project")
         if len(json.dumps(project, ensure_ascii=False)) > 20000:
             raise ApiError("Generator project is too large")

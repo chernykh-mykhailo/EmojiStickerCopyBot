@@ -15,6 +15,19 @@ import { ALPHABETS, applyStylePreset, letterScene, style, STYLE_PRESET_OPTIONS, 
 import { wordsView } from './words.js';
 
 const THUMB = 96;
+const SYMBOL_CATEGORIES = {
+  popular: ['★', '☆', '♥', '♡', '✓', '✕', '→', '∞'],
+  arrows: [...'←↑→↓↔↕↖↗↘↙⇐⇑⇒⇓⇔➜➤'],
+  math: [...'＋−×÷=≠≈≤≥±∞√∑∏%‰'],
+  punctuation: [...'!?¿¡…—–·:;()[]{}<>«»"\'`'],
+  shapes: [...'●○◉◎■□▪▫▲△▼▽◆◇✦✧'],
+  currency: [...'₴$€£¥₿₹₽¢'],
+  marks: [...'©®™§¶№†‡✓✔✕✖'],
+};
+const DEFAULT_SYMBOLS = ['★', '♥', '✓', '→', '∞', '!', '?'];
+const symbolState = { category: 'popular', selected: new Set(DEFAULT_SYMBOLS), projectKey: null };
+let activeMode = 'letters';
+let activeModeOwner = null;
 const FONT_LABELS = {
   Rye: '🎮 GTA-style',
   'Alfa Slab One': '🧱 GTA Heavy',
@@ -27,7 +40,7 @@ const FONT_LABELS = {
   'Bebas Neue': '🎬 Poster',
 };
 
-function letterEditorView(rerender, start = null, onFormatChange = () => {}) {
+function letterEditorView(rerender, start = null, onFormatChange = () => {}, mode = 'letters', symbols = symbolState) {
   const strip = h('div', { class: 'strip letters-strip' });
   if (start?.project?.settings) Object.assign(style, start.project.settings);
   let packType = start?.target?.type || 'custom_emoji';
@@ -35,6 +48,7 @@ function letterEditorView(rerender, start = null, onFormatChange = () => {}) {
   const visible = new Map();
   let animationFrame = 0;
   let lastFrame = 0;
+  let drawToken = 0;
 
   const drawVisible = (now) => {
     animationFrame = 0;
@@ -59,8 +73,10 @@ function letterEditorView(rerender, start = null, onFormatChange = () => {}) {
   }, { root: strip, threshold: 0.01 });
 
   const redraw = async () => {
-    const chars = ALPHABETS[style.alphabet];
+    const token = ++drawToken;
+    const chars = mode === 'symbols' ? [...symbols.selected] : ALPHABETS[style.alphabet];
     await loadFont(style.font, chars.join(''));
+    if (token !== drawToken) return;
     observer.disconnect();
     visible.clear();
     strip.replaceChildren(...chars.map((char) => {
@@ -185,9 +201,45 @@ function letterEditorView(rerender, start = null, onFormatChange = () => {}) {
   const letterColors = style.gradient
     ? gradientEditor()
     : h('div', { class: 'row' }, color('color'),
-      h('span', { class: 'muted' }, t('Один колір літери', 'Single letter color')));
+      h('span', { class: 'muted' }, mode === 'symbols'
+        ? t('Один колір символу', 'Single symbol color')
+        : t('Один колір літери', 'Single letter color')));
 
-  const actions = h('div', { class: 'row' }, foldToggle(strip, t('Усі літери', 'All letters')));
+  const actions = h('div', { class: 'row' }, foldToggle(strip, t(mode === 'symbols' ? 'Усі символи' : 'Усі літери', mode === 'symbols' ? 'All symbols' : 'All letters')));
+  const symbolGrid = h('div', { class: 'chips' });
+  const symbolCount = h('span', { class: 'muted' });
+  const updateSymbolGrid = () => {
+    symbolCount.textContent = t(`Обрано: ${symbols.selected.size}`, `Selected: ${symbols.selected.size}`);
+    symbolGrid.replaceChildren(...SYMBOL_CATEGORIES[symbols.category].map((symbol) => {
+      const button = h('button', {
+        class: symbols.selected.has(symbol) ? 'on' : '',
+        onclick: () => {
+          if (symbols.selected.has(symbol)) symbols.selected.delete(symbol);
+          else symbols.selected.add(symbol);
+          updateSymbolGrid();
+          redraw();
+        },
+      }, symbol);
+      return button;
+    }));
+  };
+  const symbolControls = h('div', {},
+    chips([
+      ['popular', t('Популярні', 'Popular')],
+      ['arrows', t('Стрілки', 'Arrows')],
+      ['math', t('Математика', 'Math')],
+      ['punctuation', t('Пунктуація', 'Punctuation')],
+      ['shapes', t('Фігури', 'Shapes')],
+      ['currency', t('Валюти', 'Currencies')],
+      ['marks', t('Знаки', 'Marks')],
+    ], symbols.category, (category) => {
+      symbols.category = category;
+      updateSymbolGrid();
+    }),
+    symbolGrid,
+    h('span', { class: 'muted' }, t('Торкнись знаків, щоб додати або прибрати їх із паку.', 'Tap symbols to add or remove them from the pack.')),
+  );
+  updateSymbolGrid();
   const typePicker = chips([
     ['custom_emoji', t('😀 Emoji', '😀 Emoji')],
     ['regular', t('🎨 Стікери', '🎨 Stickers')],
@@ -207,9 +259,10 @@ function letterEditorView(rerender, start = null, onFormatChange = () => {}) {
 
   redraw();
   return [
-    h('h1', {}, t('Літери', 'Letters')),
-    lettersHistory.panel(rerender),
-    addPin(h('div', { class: 'pinned' }, strip, actions), 'letters', actions),
+    h('h1', {}, mode === 'symbols' ? t('Символи', 'Symbols') : t('Літери', 'Letters')),
+    mode === 'letters' ? lettersHistory.panel(rerender) : null,
+    mode === 'symbols' ? card(t('Вибери символи', 'Choose symbols'), symbolControls, symbolCount) : null,
+    addPin(h('div', { class: 'pinned' }, strip, actions), mode, actions),
     card(t('Готовий стиль', 'Ready style'),
       chips(
         STYLE_PRESET_OPTIONS.map(([id, label]) => [id, t({
@@ -232,9 +285,9 @@ function letterEditorView(rerender, start = null, onFormatChange = () => {}) {
       h('button', { class: 'wide', onclick: clearPreset },
         t('↶ Прибрати готовий стиль', '↶ Remove ready style')),
     ),
-    card(t('Абетка', 'Alphabet'), options('alphabet', [['uk', 'Українська'], ['en', 'English']])),
+    mode === 'letters' ? card(t('Абетка', 'Alphabet'), options('alphabet', [['uk', 'Українська'], ['en', 'English']])) : null,
     card(t('Шрифт', 'Font'), chips(FONTS.map((f) => [f, FONT_LABELS[f] || f, `font-family:"${f}"`]), style.font, set('font'))),
-    card(t('Колір літери', 'Letter color'),
+    card(mode === 'symbols' ? t('Колір символу', 'Symbol color') : t('Колір літери', 'Letter color'),
       options('gradient', [[false, t('Один колір', 'Solid')], [true, t('Градієнт', 'Gradient')]]),
       letterColors),
     card(t('Обведення', 'Outline'),
@@ -270,14 +323,18 @@ function letterEditorView(rerender, start = null, onFormatChange = () => {}) {
       h('button', {
         class: 'primary wide',
         onclick: () => guard(async () => {
-          await saveLetters().catch(console.error); // history is a bonus, never fail the publish
-          const project = { mode: 'letters', alphabet: style.alphabet, outputFormat, settings: { ...style } };
+          if (mode === 'letters') await saveLetters().catch(console.error); // history is a bonus, never fail the publish
+          const chars = mode === 'symbols' ? [...symbols.selected] : ALPHABETS[style.alphabet];
+          if (!chars.length) throw new Error(t('Обери хоча б один символ', 'Select at least one symbol'));
+          const project = mode === 'symbols'
+            ? { mode: 'symbols', category: symbols.category, symbols: chars, outputFormat, settings: { ...style } }
+            : { mode: 'letters', alphabet: style.alphabet, outputFormat, settings: { ...style } };
           const previousFormat = start?.target?.generatorProject?.outputFormat || 'webm';
           const targetName = start?.target?.generatorProject && previousFormat !== outputFormat ? '' : start?.target?.name || '';
-          await openPublishSheet(ALPHABETS[style.alphabet].map(letterScene), undefined, packType,
+          await openPublishSheet(chars.map(letterScene), undefined, packType,
             targetName, project);
         }),
-      }, t('Створити пак літер', 'Create letter pack'))),
+      }, mode === 'symbols' ? t('Створити пак символів', 'Create symbol pack') : t('Створити пак літер', 'Create letter pack'))),
   ];
 }
 
@@ -285,13 +342,26 @@ function letterEditorView(rerender, start = null, onFormatChange = () => {}) {
 export function lettersView(rerender, start = null, onFormatChange = () => {}) {
   const root = h('div');
   if (start?.project?.settings) Object.assign(style, start.project.settings);
-  let mode = start?.project?.mode || 'letters';
+  const symbolProjectKey = start?.target?.name || 'new';
+  if (symbolState.projectKey !== symbolProjectKey) {
+    symbolState.projectKey = symbolProjectKey;
+    symbolState.category = start?.project?.category || 'popular';
+    symbolState.selected = new Set(start?.project?.mode === 'symbols' && Array.isArray(start.project.symbols)
+      ? start.project.symbols : DEFAULT_SYMBOLS);
+  }
+  const modeOwner = `${start?.target?.name || 'new'}:${start?.project?.mode || ''}`;
+  if (activeModeOwner !== modeOwner) {
+    activeModeOwner = modeOwner;
+    activeMode = start?.project?.mode || 'letters';
+  }
+  let mode = activeMode;
   let outputFormat = start?.project?.outputFormat || 'webm';
   const switcher = chips(
-    [['letters', t('🔤 Літери', '🔤 Letters')], ['words', t('🔡 Слова', '🔡 Words')]],
+    [['letters', t('🔤 Літери', '🔤 Letters')], ['words', t('🔡 Слова', '🔡 Words')], ['symbols', t('✦ Символи', '✦ Symbols')]],
     mode,
     (next) => {
       mode = next;
+      activeMode = next;
       draw();
     },
   );
@@ -300,9 +370,9 @@ export function lettersView(rerender, start = null, onFormatChange = () => {}) {
     const viewStart = { ...(start || {}), project: { ...(start?.project || {}), outputFormat } };
     root.replaceChildren(
       h('div', { class: 'generator-switch' }, switcher),
-      ...(mode === 'letters'
-        ? letterEditorView(rerender, viewStart, (format) => { outputFormat = format; onFormatChange(format); })
-        : wordsView(rerender, viewStart, (format) => { outputFormat = format; onFormatChange(format); })),
+      ...(mode === 'words'
+        ? wordsView(rerender, viewStart, (format) => { outputFormat = format; onFormatChange(format); })
+        : letterEditorView(rerender, viewStart, (format) => { outputFormat = format; onFormatChange(format); }, mode)),
     );
   };
   draw();

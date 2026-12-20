@@ -48,17 +48,19 @@ export async function packDetail(name, { back, openEditor, openGenerator }) {
             onclick: () => { closeSheet(); openGenerator(pack, pack.generatorProject); },
           }, pack.generatorProject.mode === 'letters'
             ? t('🔤 Відкрити проєкт літер', '🔤 Open letter project')
-            : t('🔡 Відкрити проєкт слів', '🔡 Open word project')) : null,
+            : pack.generatorProject.mode === 'words'
+              ? t('🔡 Відкрити проєкт слів', '🔡 Open word project')
+              : t('✦ Відкрити проєкт символів', '✦ Open symbol project')) : null,
           pack.generatorProject && pack.generatorProject.outputFormat !== 'tgs' ? h('button', {
             class: 'wide',
             onclick: () => { closeSheet(); openGenerator(pack, { ...pack.generatorProject, outputFormat: 'tgs' }); },
           }, t('✨ Створити TGS-версію', '✨ Create a TGS version')) : null,
           pack.generatorProject ? h('span', { class: 'muted' }, t(
-            'Відновить текст і стиль генератора. Звичайний редактор відкриває окремі стікери.',
-            'Restores the generator text and style. The standard editor opens individual stickers.',
+            'Відновить проєкт і стиль генератора. Звичайний редактор відкриває окремі стікери.',
+            'Restores the generator project and style. The standard editor opens individual stickers.',
           )) : h('span', { class: 'muted' }, t(
-            'Генератор стане доступним, коли створиш пак через літери або слова.',
-            'The generator option appears for packs created with letters or words.',
+            'Генератор стане доступним, коли створиш пак через літери, слова або символи.',
+            'The generator option appears for packs created with letters, words or symbols.',
           )),
         ),
       }, t('✏️ Редагувати пак…', '✏️ Edit pack…')),

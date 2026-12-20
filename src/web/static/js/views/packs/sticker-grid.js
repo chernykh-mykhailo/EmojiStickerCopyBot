@@ -41,7 +41,9 @@ export function stickerGrid(pack, { reload, openEditor, openGenerator }) {
       h('button', { class: 'wide', onclick: () => { closeSheet(); openGenerator(pack, pack.generatorProject); } },
         pack.generatorProject.mode === 'letters'
           ? t('🔤 Відкрити проєкт літер', '🔤 Open letter project')
-          : t('🔡 Відкрити проєкт слів', '🔡 Open word project')),
+          : pack.generatorProject.mode === 'words'
+            ? t('🔡 Відкрити проєкт слів', '🔡 Open word project')
+            : t('✦ Відкрити проєкт символів', '✦ Open symbol project')),
       h('span', { class: 'muted' }, t(
         'Генератор відкриє вихідний проєкт усього паку. Щоб змінити лише позначені стікери, вибери редактор.',
         'The generator opens the source project for the whole pack. Choose the editor to change only the selected stickers.',
