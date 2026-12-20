@@ -16,6 +16,7 @@ button:disabled { opacity: .45; cursor: default; }
 
 input[type=text],
 input[type=number],
+textarea,
 select {
   width: 100%;
   font: 500 15px Montserrat, sans-serif;
@@ -28,7 +29,9 @@ select {
 }
 input[type=text]:focus,
 input[type=number]:focus,
+textarea:focus,
 select:focus { border-color: var(--accent); }
+textarea { min-height: 72px; resize: vertical; }
 
 /* A select that is plainly a dropdown: own chevron, tinted border */
 select {

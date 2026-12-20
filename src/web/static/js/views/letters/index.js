@@ -25,7 +25,8 @@ const SYMBOL_CATEGORIES = {
   marks: [...'©®™§¶№†‡✓✔✕✖'],
 };
 const DEFAULT_SYMBOLS = ['★', '♥', '✓', '→', '∞', '!', '?'];
-const symbolState = { category: 'popular', selected: new Set(DEFAULT_SYMBOLS), projectKey: null };
+const MAX_GENERATED_SYMBOLS = 120;
+const symbolState = { category: 'popular', selected: new Set(DEFAULT_SYMBOLS), customInput: '', projectKey: null };
 let activeMode = 'letters';
 let activeModeOwner = null;
 const FONT_LABELS = {
@@ -208,6 +209,13 @@ function letterEditorView(rerender, start = null, onFormatChange = () => {}, mod
   const actions = h('div', { class: 'row' }, foldToggle(strip, t(mode === 'symbols' ? 'Усі символи' : 'Усі літери', mode === 'symbols' ? 'All symbols' : 'All letters')));
   const symbolGrid = h('div', { class: 'chips' });
   const symbolCount = h('span', { class: 'muted' });
+  const customSymbolInput = h('textarea', {
+    rows: 2,
+    value: symbols.customInput,
+    placeholder: t('Встав свої символи: © ☆ → 🏳️‍🌈', 'Paste your symbols: © ☆ → 🏳️‍🌈'),
+    oninput: () => { symbols.customInput = customSymbolInput.value; },
+  });
+  const customSymbolMessage = h('span', { class: 'muted' });
   const updateSymbolGrid = () => {
     symbolCount.textContent = t(`Обрано: ${symbols.selected.size}`, `Selected: ${symbols.selected.size}`);
     symbolGrid.replaceChildren(...SYMBOL_CATEGORIES[symbols.category].map((symbol) => {
@@ -215,7 +223,8 @@ function letterEditorView(rerender, start = null, onFormatChange = () => {}, mod
         class: symbols.selected.has(symbol) ? 'on' : '',
         onclick: () => {
           if (symbols.selected.has(symbol)) symbols.selected.delete(symbol);
-          else symbols.selected.add(symbol);
+          else if (symbols.selected.size < MAX_GENERATED_SYMBOLS) symbols.selected.add(symbol);
+          else customSymbolMessage.textContent = t(`Максимум — ${MAX_GENERATED_SYMBOLS} символів у паку.`, `The pack limit is ${MAX_GENERATED_SYMBOLS} symbols.`);
           updateSymbolGrid();
           redraw();
         },
@@ -238,6 +247,28 @@ function letterEditorView(rerender, start = null, onFormatChange = () => {}, mod
     }),
     symbolGrid,
     h('span', { class: 'muted' }, t('Торкнись знаків, щоб додати або прибрати їх із паку.', 'Tap symbols to add or remove them from the pack.')),
+    h('div', { class: 'row' }, customSymbolInput,
+      h('button', {
+        onclick: () => {
+          const parts = [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(customSymbolInput.value)]
+            .map(({ segment }) => segment.trim())
+            .filter(Boolean);
+          let added = 0;
+          for (const symbol of parts) {
+            if (symbols.selected.has(symbol) || symbols.selected.size >= MAX_GENERATED_SYMBOLS) continue;
+            symbols.selected.add(symbol);
+            added += 1;
+          }
+          symbols.customInput = '';
+          customSymbolInput.value = '';
+          customSymbolMessage.textContent = symbols.selected.size >= MAX_GENERATED_SYMBOLS
+            ? t(`Додано: ${added}. Максимум — ${MAX_GENERATED_SYMBOLS}.`, `Added: ${added}. Maximum: ${MAX_GENERATED_SYMBOLS}.`)
+            : t(`Додано символів: ${added}`, `Symbols added: ${added}`);
+          updateSymbolGrid();
+          redraw();
+        },
+      }, t('＋ Додати', '＋ Add'))),
+    customSymbolMessage,
   );
   updateSymbolGrid();
   const typePicker = chips([
@@ -346,6 +377,7 @@ export function lettersView(rerender, start = null, onFormatChange = () => {}) {
   if (symbolState.projectKey !== symbolProjectKey) {
     symbolState.projectKey = symbolProjectKey;
     symbolState.category = start?.project?.category || 'popular';
+    symbolState.customInput = '';
     symbolState.selected = new Set(start?.project?.mode === 'symbols' && Array.isArray(start.project.symbols)
       ? start.project.symbols : DEFAULT_SYMBOLS);
   }
