@@ -10,6 +10,8 @@ async def set_commands(bot: Bot):
     commands_en = [
         BotCommand(command="start", description="Main menu / Welcome"),
         BotCommand(command="packs", description="Manage sticker packs"),
+        BotCommand(command="support", description="Support development"),
+        BotCommand(command="supporttop", description="Support leaderboard"),
         BotCommand(command="cancel", description="Cancel current action / Reset"),
     ]
     if studio:
@@ -19,6 +21,8 @@ async def set_commands(bot: Bot):
     commands_uk = [
         BotCommand(command="start", description="Головне меню"),
         BotCommand(command="packs", description="Керування паками"),
+        BotCommand(command="support", description="Підтримати розробку"),
+        BotCommand(command="supporttop", description="Топ підтримки"),
         BotCommand(command="cancel", description="Скасувати поточну дію / Скинути"),
     ]
     if studio:

@@ -10,7 +10,7 @@ from core.logger import setup_logger
 from core.di import container
 from database.connection import DatabaseHelper
 from database.models import Base
-from handlers import common, packs, letter_generator, stats, studio, speed_up
+from handlers import common, packs, letter_generator, stats, studio, speed_up, support
 from utils.commands import set_commands
 from web.launch import launch_web_app
 
@@ -32,6 +32,7 @@ async def main():
     dp.guest_message.outer_middleware(GuestMessageStripMiddleware())
 
     # Register routers
+    dp.include_router(support.build_router())
     dp.include_router(common.router)
     dp.include_router(stats.router)
     dp.include_router(studio.router)
