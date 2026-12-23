@@ -32,10 +32,13 @@ function drawBackground(ctx, width, height) {
 
 function itemSprite(source, time, side) {
   const canvas = createCanvas(side, side);
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
   const scale = Math.min(side / source.w, side / source.h) * 0.85;
   const w = source.w * scale;
   const h = source.h * scale;
-  drawSource(canvas.getContext('2d'), source, time, (side - w) / 2, (side - h) / 2, w, h);
+  drawSource(ctx, source, time, (side - w) / 2, (side - h) / 2, w, h);
   return canvas;
 }
 

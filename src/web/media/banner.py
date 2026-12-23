@@ -10,12 +10,12 @@ GIF_MAX_WIDTH = 960  # full size GIFs get huge
 _OUTPUT_ARGS = {
     "png": ["-frames:v", "1"],
     "mp4": [
-        "-c:v", "libx264", "-preset", "veryfast", "-crf", "21",
+        "-c:v", "libx264", "-preset", "veryfast", "-crf", "18",
         "-pix_fmt", "yuv420p", "-movflags", "+faststart",
     ],
     "webm": [
         "-c:v", "libvpx-vp9", "-row-mt", "1", "-pix_fmt", "yuva420p",
-        "-b:v", "0", "-crf", "34", "-deadline", "realtime", "-cpu-used", "5",
+        "-b:v", "0", "-crf", "28", "-deadline", "realtime", "-cpu-used", "5",
     ],
 }
 BANNER_FORMATS = ("mp4", "gif", "webm", "png")

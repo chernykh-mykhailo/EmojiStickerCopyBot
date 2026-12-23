@@ -17,6 +17,8 @@ const PREVIEW_WIDTH = 640;
 function createPreview() {
   const canvas = h('canvas');
   const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
   const resize = () => {
     const { width, height } = bannerSize();
     canvas.width = PREVIEW_WIDTH;
