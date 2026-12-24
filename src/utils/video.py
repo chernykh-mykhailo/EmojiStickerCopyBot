@@ -5,6 +5,9 @@ import os
 import logging
 from PIL import Image
 
+from web.media.errors import MediaError
+from web.media.stickers import BITRATES_KBPS, MAX_VIDEO_SECONDS, STICKER_TYPES
+
 logger = logging.getLogger(__name__)
 
 
@@ -19,6 +22,35 @@ def _decoder(file_data: bytes) -> dict:
     return {}
 
 
+def _encode(stream, out_path: str, size: int, **options):
+    """Write a transparent VP9 sticker, squeezing it harder until Telegram accepts the size"""
+    limit = STICKER_TYPES["custom_emoji" if size <= 100 else "regular"].video_bytes
+    options = {
+        "vcodec": "libvpx-vp9", "pix_fmt": "yuva420p", "row-mt": 1, "an": None,
+        "loglevel": "error", **options,
+    }
+
+    def run(**quality):
+        stream.output(out_path, **options, **quality).overwrite_output().run(
+            capture_stdout=True, capture_stderr=True
+        )
+        return os.path.getsize(out_path) <= limit
+
+    # Constant quality first: most files fit as they are
+    if run(crf=35 if size <= 100 else 30):
+        return
+    for kbps in BITRATES_KBPS:
+        # rates that would overshoot the limit anyway are not worth the time
+        if kbps * 1000 / 8 * MAX_VIDEO_SECONDS > limit:
+            continue
+        if run(**{
+            "b:v": f"{kbps}k", "maxrate": f"{kbps}k", "bufsize": f"{kbps * 2}k", "auto-alt-ref": 0
+        }):
+            logger.info(f"Squeezed a {size}px sticker to {kbps}k to fit the size limit")
+            return
+    raise MediaError("Video is too complex to fit into Telegram's size limit")
+
+
 class VideoProcessor:
     @staticmethod
     def process_to_webm(
@@ -31,15 +63,10 @@ class VideoProcessor:
 
         out_path = in_path + ".webm"
 
-        # Determine bitrate based on size (emojis are 100x100 and have 64KB limit)
-        # 64KB = 512Kb. Over 3 seconds = ~170Kbps. Use 128k to be safe.
-        bitrate = "128k" if size <= 128 else "256k"
-        crf = 35 if size <= 128 else 30
-
         try:
             # We use a complex filter to scale and pad to EXACTLY size x size while keeping aspect ratio
             # Then encode with vp9, no audio, and limit duration
-            (
+            stream = (
                 ffmpeg.input(in_path, **_decoder(file_data))
                 .filter(
                     "scale",
@@ -54,21 +81,8 @@ class VideoProcessor:
                     y=f"({size}-ih)/2",
                     color="black@0",
                 )
-                .output(
-                    out_path,
-                    t=duration,
-                    vcodec="libvpx-vp9",
-                    pix_fmt="yuva420p",
-                    crf=crf,
-                    bitrate=bitrate,
-                    r=30,
-                    g=60,
-                    an=None,
-                    loglevel="error",
-                )
-                .overwrite_output()
-                .run(capture_stdout=True, capture_stderr=True)
             )
+            _encode(stream, out_path, size, t=duration, r=30, g=60)
 
             with open(out_path, "rb") as f:
                 return f.read()
@@ -134,41 +148,9 @@ class VideoProcessor:
                     logger.warning(f"Error cutting frame {f_name}: {ex}")
 
             out_webm = os.path.join(tmpdir, "out.webm")
-            crf = 38 if size <= 100 else 30
-            bitrate = "96k" if size <= 100 else "256k"
 
             try:
-                (
-                    ffmpeg.input(frames_pattern, framerate=fps)
-                    .output(
-                        out_webm,
-                        vcodec="libvpx-vp9",
-                        pix_fmt="yuva420p",
-                        crf=crf,
-                        bitrate=bitrate,
-                        an=None,
-                        loglevel="error",
-                    )
-                    .overwrite_output()
-                    .run(capture_stdout=True, capture_stderr=True)
-                )
-
-                # For emoji (size <= 100), Telegram strictly requires <= 64KB (65536 bytes)
-                if size <= 100 and os.path.getsize(out_webm) > 64000:
-                    (
-                        ffmpeg.input(frames_pattern, framerate=10)
-                        .output(
-                            out_webm,
-                            vcodec="libvpx-vp9",
-                            pix_fmt="yuva420p",
-                            crf=46,
-                            bitrate="64k",
-                            an=None,
-                            loglevel="error",
-                        )
-                        .overwrite_output()
-                        .run(capture_stdout=True, capture_stderr=True)
-                    )
+                _encode(ffmpeg.input(frames_pattern, framerate=fps), out_webm, size)
 
                 with open(out_webm, "rb") as f:
                     return f.read()
