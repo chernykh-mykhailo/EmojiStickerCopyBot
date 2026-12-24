@@ -8,6 +8,17 @@ from PIL import Image
 logger = logging.getLogger(__name__)
 
 
+def _decoder(file_data: bytes) -> dict:
+    """ffmpeg's own VP8/VP9 decoders drop transparency, the libvpx ones keep it"""
+    head = file_data[:4096]
+    if head[:4] == b"\x1a\x45\xdf\xa3":
+        if b"V_VP9" in head:
+            return {"vcodec": "libvpx-vp9"}
+        if b"V_VP8" in head:
+            return {"vcodec": "libvpx"}
+    return {}
+
+
 class VideoProcessor:
     @staticmethod
     def process_to_webm(
@@ -29,7 +40,7 @@ class VideoProcessor:
             # We use a complex filter to scale and pad to EXACTLY size x size while keeping aspect ratio
             # Then encode with vp9, no audio, and limit duration
             (
-                ffmpeg.input(in_path)
+                ffmpeg.input(in_path, **_decoder(file_data))
                 .filter(
                     "scale",
                     w=f"if(gt(iw,ih),{size},-2)",
@@ -86,7 +97,7 @@ class VideoProcessor:
             fps = 12 if size <= 100 else 15
             try:
                 (
-                    ffmpeg.input(in_video, t=duration)
+                    ffmpeg.input(in_video, t=duration, **_decoder(file_data))
                     .filter("fps", fps=fps)
                     .filter(
                         "scale",
@@ -176,7 +187,7 @@ class VideoProcessor:
 
         try:
             (
-                ffmpeg.input(in_path)
+                ffmpeg.input(in_path, **_decoder(file_data))
                 .filter("select", "eq(n,0)")
                 .output(out_path, vframes=1, loglevel="error")
                 .overwrite_output()
