@@ -51,6 +51,7 @@ create-success = ✅ Pack <a href="https://t.me/addstickers/{$name}">{$title}</a
 wait-processing = ⏳ Please wait, processing {$count} more items...
 btn-done = ✅ Done
 btn-open-pack = 📂 Open Pack
+btn-rotate-status = ✨ Rotate in my status
 btn-back = 🔙 Back
 btn-create-new = 🆕 Create new pack
 btn-clone-emoji = 😀 Pack to Emoji

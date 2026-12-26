@@ -31,17 +31,29 @@ def _can_open_studio(message: types.Message | None) -> bool:
 
 
 def finished_pack_keyboard(
-    locale: str, pack_name: str, message: types.Message | None = None
+    locale: str,
+    pack_name: str,
+    message: types.Message | None = None,
+    for_status: bool = False,
 ) -> InlineKeyboardMarkup:
-    """Open the pack, or edit it in the Studio. Without a message it goes to the user's own chat"""
-    markup = get_open_pack_keyboard(locale, pack_name)
+    """Open the pack, rotate it in the status, or edit it in the Studio.
+
+    Without a message it goes to the user's own chat. for_status is for emoji packs of
+    Premium users: nobody else can put an emoji in the status.
+    """
+    rows = [*get_open_pack_keyboard(locale, pack_name).inline_keyboard]
+    if for_status and config.status_bot:
+        rows.append([InlineKeyboardButton(
+            text=l10n.get_text(locale, "btn-rotate-status"),
+            url=f"https://t.me/{config.status_bot}?startapp={pack_name}",
+        )])
     if not (_can_open_studio(message) if message else config.webapp_url):
-        return markup
+        return InlineKeyboardMarkup(inline_keyboard=rows)
     edit = InlineKeyboardButton(
         text=l10n.get_text(locale, "btn-edit-pack"),
         web_app=WebAppInfo(url=_editor_url({"pack": pack_name})),
     )
-    return InlineKeyboardMarkup(inline_keyboard=[*markup.inline_keyboard, [edit]])
+    return InlineKeyboardMarkup(inline_keyboard=[*rows, [edit]])
 
 
 async def sticker_ids(bot: Bot, pack_name: str) -> set[str] | None:

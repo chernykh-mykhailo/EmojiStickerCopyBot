@@ -48,6 +48,7 @@ async def api_middleware(request: web.Request, handler):
         user = authorize(request)
         request["user_id"] = user.id
         request["language"] = user.language_code or "uk"
+        request["premium"] = bool(user.is_premium)
         return await handler(request)
     except ApiError as e:
         return _error(e.message, e.status)

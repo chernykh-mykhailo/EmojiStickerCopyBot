@@ -51,6 +51,7 @@ create-success = ✅ Пак <a href="https://t.me/addstickers/{$name}">{$title}<
     <code>https://t.me/addstickers/{$name}</code>
 wait-processing = ⏳ Зачекай, обробляється ще {$count} об'єктів...
 btn-open-pack = 📂 Відкрити пак
+btn-rotate-status = ✨ Ставити в статус по черзі
 btn-done = ✅ Готово
 btn-copy-to = 📥 Копіювати в...
 btn-copy-mode = ⚡ Режим копіювання

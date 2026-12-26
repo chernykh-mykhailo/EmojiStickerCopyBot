@@ -80,7 +80,7 @@ async def publish(request: web.Request):
     track = body["items"][0]["asset"] if len(items) == 1 else None
     job = PackJob(
         user_id, request["language"], name, title, sticker_type, is_new, items,
-        track, needs_repainting,
+        track, needs_repainting, is_premium=request["premium"],
     )
     app = request.app
     app[JOBS].start(user_id, publish_pack(app[BOT], app[PACKS], app[STATS], job))

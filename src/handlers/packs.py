@@ -668,6 +668,7 @@ async def finalize_cloning_setup(
             target_format=target_format,
             progress_msg_id=progress_msg_id,
             inline_message_id=inline_msg_id,
+            is_premium=bool(user.is_premium),
         )
     )
     await state.clear()
@@ -711,6 +712,7 @@ async def run_cloning(
     target_format: str,
     progress_msg_id: int = None,
     inline_message_id: str = None,
+    is_premium: bool = False,
 ):
     pack_service = container.resolve(PackService)
     sticker_service = container.resolve(StickerService)
@@ -818,12 +820,15 @@ async def run_cloning(
             await asyncio.sleep(0.4)
 
         ok = True
+        for_status = is_premium and set_type == "custom_emoji"
         await bot.send_message(
             user_id,
             l10n.get_text(
                 locale, "create-success", title=target_title, name=target_name
             ),
-            reply_markup=finished_pack_keyboard(locale, target_name),
+            reply_markup=finished_pack_keyboard(
+                locale, target_name, for_status=for_status
+            ),
         )
         for name in continued:
             part = await container.resolve(StickerRepository).get_by_name(name)
@@ -835,7 +840,7 @@ async def run_cloning(
                     title=html.quote(part.title if part else target_title),
                     link=f"https://t.me/addstickers/{name}",
                 ),
-                reply_markup=finished_pack_keyboard(locale, name),
+                reply_markup=finished_pack_keyboard(locale, name, for_status=for_status),
             )
     except Exception as e:
         logger.exception(f"Error during cloning: {e}")
@@ -1978,6 +1983,7 @@ async def finish_creation(callback: types.CallbackQuery, state: FSMContext, bot:
     data = await state.get_data()
     me = await bot.get_me()
     full_name = f"{data.get('pack_name_short')}_by_{me.username}"
+    set_type = data.get("sticker_type") or data.get("pack_type")
 
     await guest_safe_edit_text(callback, 
         l10n.get_text(
@@ -1987,7 +1993,10 @@ async def finish_creation(callback: types.CallbackQuery, state: FSMContext, bot:
             name=full_name,
         ),
         reply_markup=finished_pack_keyboard(
-            callback.from_user.language_code, full_name, callback.message
+            callback.from_user.language_code,
+            full_name,
+            callback.message,
+            for_status=bool(callback.from_user.is_premium) and set_type == "custom_emoji",
         ),
     )
     await state.clear()

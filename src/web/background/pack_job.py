@@ -32,6 +32,7 @@ class PackJob:
     items: list[tuple[Asset, list[str]]]
     track: str | None = None  # asset id to remember the resulting sticker under
     needs_repainting: bool = False
+    is_premium: bool = False
     accepted: float = field(default_factory=time.monotonic)
 
 
@@ -100,7 +101,12 @@ async def _report(bot: Bot, job: PackJob, added: int, reason: str | None = None)
         job.user_id,
         job.language,
         key,
-        reply_markup=finished_pack_keyboard(job.language, job.name) if added else None,
+        reply_markup=finished_pack_keyboard(
+            job.language,
+            job.name,
+            # only for a new pack: not again with every emoji added later
+            for_status=job.is_new and job.is_premium and job.sticker_type == "custom_emoji",
+        ) if added else None,
         title=job.title,
         link=f"https://t.me/addstickers/{job.name}",
         added=added,

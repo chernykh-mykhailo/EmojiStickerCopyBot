@@ -12,6 +12,8 @@ class Settings(BaseSettings):
     # Mini App is off until a public HTTPS address is set
     webapp_url: str = Field("", alias="WEBAPP_URL")
     webapp_port: int = Field(8090, alias="WEBAPP_PORT")
+    # The bot that rotates emojis in the Premium status; empty hides its button
+    status_bot: str = Field("ChangeEmojiBot", alias="STATUS_BOT")
 
     @field_validator("admin_id", mode="before")
     @classmethod
