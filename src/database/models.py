@@ -33,6 +33,20 @@ class StickerSet(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
 
+class SavedPackReference(Base):
+    """Public Telegram packs a user imported into the Mini App picker."""
+
+    __tablename__ = "saved_pack_references"
+
+    user_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    name: Mapped[str] = mapped_column(primary_key=True)
+    title: Mapped[str] = mapped_column()
+    set_type: Mapped[str] = mapped_column()
+    saved_at: Mapped[datetime] = mapped_column(
+        DateTime, server_default=func.now(), onupdate=func.now()
+    )
+
+
 class GeneratorProject(Base):
     """Editable source project for a pack created by a Mini App generator."""
 

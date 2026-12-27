@@ -1,5 +1,11 @@
+from datetime import datetime
 from sqlalchemy import select
-from database.models import GeneratorProject, PublishedSticker, StickerSet
+from database.models import (
+    GeneratorProject,
+    PublishedSticker,
+    SavedPackReference,
+    StickerSet,
+)
 from database.connection import DatabaseHelper
 
 
@@ -49,6 +55,35 @@ class StickerRepository:
                 select(StickerSet)
                 .where(StickerSet.creator_id == creator_id)
                 .order_by(StickerSet.created_at.desc())
+            )
+            result = await session.execute(stmt)
+            return list(result.scalars().all())
+
+    async def save_pack_reference(
+        self, user_id: int, name: str, title: str, set_type: str
+    ):
+        async with self.db_helper.session() as session:
+            reference = await session.get(SavedPackReference, (user_id, name))
+            if reference:
+                reference.title = title
+                reference.set_type = set_type
+                reference.saved_at = datetime.now()
+            else:
+                session.add(
+                    SavedPackReference(
+                        user_id=user_id, name=name, title=title, set_type=set_type
+                    )
+                )
+
+    async def get_saved_pack_references(
+        self, user_id: int, limit: int = 100
+    ) -> list[SavedPackReference]:
+        async with self.db_helper.session() as session:
+            stmt = (
+                select(SavedPackReference)
+                .where(SavedPackReference.user_id == user_id)
+                .order_by(SavedPackReference.saved_at.desc())
+                .limit(limit)
             )
             result = await session.execute(stmt)
             return list(result.scalars().all())

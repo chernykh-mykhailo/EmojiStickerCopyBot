@@ -2,6 +2,8 @@
 
 from aiohttp import web
 import json
+import re
+from aiogram.exceptions import TelegramBadRequest
 
 from database.models import StickerSet
 from web.background.merge_job import merge_packs
@@ -13,6 +15,7 @@ from web.params import read_json, title_field
 routes = web.RouteTableDef()
 
 PACK_LIMITS = {"custom_emoji": 200, "regular": 120}
+PACK_NAME = re.compile(r"^[A-Za-z0-9_]{1,64}$")
 
 
 def pack_json(pack: StickerSet) -> dict:
@@ -30,6 +33,67 @@ def pack_json(pack: StickerSet) -> dict:
 async def list_packs(request: web.Request):
     packs = await request.app[REPO].get_by_creator(request["user_id"])
     return web.json_response({"packs": [pack_json(p) for p in packs]})
+
+
+@routes.get("/api/packs/saved")
+async def list_saved_pack_references(request: web.Request):
+    saved = await request.app[REPO].get_saved_pack_references(request["user_id"])
+    return web.json_response(
+        {
+            "packs": [
+                {
+                    "name": pack.name,
+                    "title": pack.title,
+                    "type": pack.set_type,
+                    "saved": True,
+                }
+                for pack in saved
+            ]
+        }
+    )
+
+
+@routes.post("/api/packs/import")
+async def import_public_pack(request: web.Request):
+    body = await read_json(request)
+    name = str(body.get("name", "")).strip()
+    if not PACK_NAME.fullmatch(name):
+        raise ApiError("Enter a Telegram pack link or short name")
+    try:
+        sticker_set = await request.app[BOT].get_sticker_set(name)
+    except TelegramBadRequest as error:
+        raise ApiError("Telegram could not find this public sticker pack", 404) from error
+    stickers = sticker_set.stickers
+    if not stickers:
+        raise ApiError("This pack has no stickers", 404)
+    set_type = "custom_emoji" if stickers[0].type == "custom_emoji" else "regular"
+    await request.app[REPO].save_pack_reference(
+        request["user_id"], sticker_set.name, sticker_set.title, set_type
+    )
+    return web.json_response(
+        {
+            "name": sticker_set.name,
+            "title": sticker_set.title,
+            "type": set_type,
+            "count": len(stickers),
+            "stickers": [
+                {
+                    "uid": sticker.file_unique_id,
+                    "file_id": sticker.file_id,
+                    "thumb_id": sticker.thumbnail.file_id if sticker.thumbnail else None,
+                    "emoji": sticker.emoji,
+                    "format": (
+                        "video"
+                        if sticker.is_video
+                        else "animated"
+                        if sticker.is_animated
+                        else "static"
+                    ),
+                }
+                for sticker in stickers
+            ],
+        }
+    )
 
 
 @routes.get("/api/packs/{name}")
