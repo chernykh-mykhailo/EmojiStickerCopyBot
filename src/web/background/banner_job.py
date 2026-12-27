@@ -33,11 +33,18 @@ async def send_banner(
             data = await asyncio.to_thread(
                 media.encode_banner, job.frames, job.fps, job.size, job.fmt
             )
-        await bot.send_document(
-            job.user_id,
-            BufferedInputFile(data, filename=f"banner.{job.fmt}"),
-            disable_content_type_detection=True,  # keep the file as is
-        )
+        banner_file = BufferedInputFile(data, filename=f"banner.{job.fmt}")
+        if job.fmt == "gif":
+            # Telegram treats GIFs uploaded as documents as generic files. Send
+            # them as animations so users can repost them without downloading
+            # and uploading the file again.
+            await bot.send_animation(job.user_id, banner_file)
+        else:
+            await bot.send_document(
+                job.user_id,
+                banner_file,
+                disable_content_type_detection=True,  # keep the file as is
+            )
     except Exception as e:
         logger.exception(f"Banner for user {job.user_id} failed")
         await notify(
