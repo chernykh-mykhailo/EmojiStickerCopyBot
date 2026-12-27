@@ -38,6 +38,7 @@ export const banner = {
   titleColor: '#ffffff',
   titleSize: 30,
   format: 'mp4',
+  gifQuality: 'compact',
   /** id of the saved banner being edited, so sending it again updates that entry */
   historyId: null,
 };

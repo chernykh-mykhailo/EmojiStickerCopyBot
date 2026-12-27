@@ -5,7 +5,7 @@ from web.media.errors import MediaError
 from web.media.ffmpeg import run_ffmpeg
 from web.media.images import write_frames
 
-GIF_MAX_WIDTH = 960  # full size GIFs get huge
+GIF_COMPACT_WIDTH = 960
 
 _OUTPUT_ARGS = {
     "png": ["-frames:v", "1"],
@@ -21,26 +21,31 @@ _OUTPUT_ARGS = {
 BANNER_FORMATS = ("mp4", "gif", "webm", "png")
 
 
-def _gif_args(width: int) -> list[str]:
+def _gif_args(width: int, quality: str) -> list[str]:
+    target_width = width if quality == "original" else min(width, GIF_COMPACT_WIDTH)
+    dither = "sierra2_4a" if quality == "original" else "bayer"
     return [
         "-filter_complex",
-        f"scale={min(width, GIF_MAX_WIDTH)}:-2:flags=lanczos,split[a][b];"
-        "[a]palettegen[p];[b][p]paletteuse=dither=bayer",
+        f"scale={target_width}:-2:flags=lanczos,split[a][b];"
+        f"[a]palettegen[p];[b][p]paletteuse=dither={dither}",
         "-loop", "0",
     ]
 
 
 def encode_banner(
-    frames: list[bytes], fps: int, size: tuple[int, int], fmt: str
+    frames: list[bytes], fps: int, size: tuple[int, int], fmt: str,
+    quality: str = "compact",
 ) -> bytes:
     if fmt not in BANNER_FORMATS:
         raise MediaError("Unknown format")
+    if quality not in ("original", "compact"):
+        raise MediaError("Unknown GIF quality")
     width, height = (side - side % 2 for side in size)  # yuv420p needs even sides
 
     with tempfile.TemporaryDirectory() as tmp:
         pattern = write_frames(frames, tmp, (width, height))
         out = os.path.join(tmp, f"banner.{fmt}")
-        output_args = _gif_args(width) if fmt == "gif" else _OUTPUT_ARGS[fmt]
+        output_args = _gif_args(width, quality) if fmt == "gif" else _OUTPUT_ARGS[fmt]
         run_ffmpeg("-framerate", str(fps), "-i", pattern, *output_args, out)
         with open(out, "rb") as f:
             return f.read()

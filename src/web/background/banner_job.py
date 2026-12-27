@@ -23,6 +23,7 @@ class BannerJob:
     fps: int
     size: tuple[int, int]
     fmt: str
+    quality: str
 
 
 async def send_banner(
@@ -31,8 +32,10 @@ async def send_banner(
     try:
         async with timed_slot(limit, stats, f"banner:{job.fmt}", job.user_id):
             data = await asyncio.to_thread(
-                media.encode_banner, job.frames, job.fps, job.size, job.fmt
+                media.encode_banner, job.frames, job.fps, job.size, job.fmt, job.quality
             )
+        if job.fmt == "gif" and len(data) > 50 * 1024 * 1024:
+            raise ValueError("GIF is over Telegram's 50 MB limit; choose compressed quality")
         banner_file = BufferedInputFile(data, filename=f"banner.{job.fmt}")
         if job.fmt == "gif":
             # Telegram treats GIFs uploaded as documents as generic files. Send
