@@ -63,7 +63,7 @@ export function bannerView(reload) {
     h('p', { class: 'muted' }, t('Це вже закодований файл, який буде надіслано в чат.', 'This is the encoded file that will be sent to chat.')),
   );
   const checkGif = h('button', {
-    class: 'wide',
+    class: 'gif-preview-button',
     onclick: () => guard(async () => {
       checkGif.disabled = true;
       try {
@@ -77,18 +77,19 @@ export function bannerView(reload) {
         checkGif.disabled = false;
       }
     }),
-  }, t('Перевірити готовий GIF', 'Preview encoded GIF'));
+  }, t('Прев’ю', 'Preview'));
+  const gifQualityChoices = chips([
+    ['original', t('Оригінал', 'Original')],
+    ['compact', t('Стиснути', 'Compress')],
+  ], banner.gifQuality, (value) => { banner.gifQuality = value; });
   const gifQuality = card(t('Якість GIF', 'GIF quality'),
-    chips([
-      ['original', t('Оригінал · повна роздільність', 'Original · full resolution')],
-      ['compact', t('Стиснути · менший файл', 'Compress · smaller file')],
-    ], banner.gifQuality, (value) => { banner.gifQuality = value; }),
-    h('p', { class: 'muted' }, t(
-      'Оригінал: кадри без втрат і повний розмір. GIF усе одно має до 256 кольорів. Стиснутий режим зменшує ширину до 960 пікселів.',
-      'Original: lossless frames and full size. GIF still has up to 256 colors. Compressed mode scales width to 960 pixels.',
+    h('div', { class: 'gif-quality-row' }, gifQualityChoices, checkGif),
+    h('p', { class: 'muted gif-quality-note' }, t(
+      'Повний розмір або 960 px. GIF має до 256 кольорів.',
+      'Full size or 960 px. GIF has up to 256 colors.',
     )),
-    checkGif,
   );
+  gifQuality.classList.add('gif-quality');
   gifQuality.hidden = banner.format !== 'gif';
   const send = h('button', {
     class: 'primary wide',
