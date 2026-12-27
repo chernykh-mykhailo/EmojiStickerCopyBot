@@ -18,6 +18,9 @@ COPY requirements.txt .
 COPY vendor/ ./vendor/
 RUN pip install --no-cache-dir -r requirements.txt
 
+# The first import compiles for almost a minute: do it here, not while a user waits
+RUN python -c "import rembg"
+
 # Copy project files
 COPY . .
 

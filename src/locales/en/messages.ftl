@@ -23,6 +23,10 @@ btn-create-first-regular = 🖼 Create regular
 btn-create-first-emoji = 😀 Create emoji
 btn-quick-create = ⚡ Quick to new pack
 prompt-title = Enter a <b>title</b> for your new sticker pack or choose from suggestions:
+msg-first-emoji-pack = 😀 You don't have emoji packs yet, so let's make a new one.
+msg-first-sticker-pack = 🖼 You don't have sticker packs yet, so let's make a new one.
+msg-creating-pack = ⏳ Making the pack "{ $title }", just a moment...
+msg-still-creating = ⏳ Still making the previous pack, just a moment.
 prompt-name = Now send a <b>short name</b> (slug) for the link (latin characters only):
 prompt-media = Pack <b>"{$title}"</b> created!
     Send me stickers, photos, or videos you want to add.

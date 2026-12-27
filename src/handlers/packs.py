@@ -3,6 +3,7 @@ import asyncio
 import time
 import logging
 from aiogram import Router, F, Bot, types, html
+from aiogram.exceptions import TelegramBadRequest
 from aiogram.filters import Command, StateFilter
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
@@ -17,7 +18,12 @@ from utils.l10n import l10n
 from utils.guest import guest_safe_reply, guest_safe_edit_text, guest_safe_answer
 from utils.image import ImageProcessor
 from keyboards.media_kind import format_prompt_key, media_kind, prompt_key
-from keyboards.studio_offer import added_message, sticker_ids, finished_pack_keyboard
+from keyboards.studio_offer import (
+    added_message,
+    finished_pack_keyboard,
+    status_rows,
+    sticker_ids,
+)
 from utils.pack_link import pack_name_from
 from utils.caption_emoji import caption_emoji
 from keyboards.long_video import long_video, media_seconds
@@ -58,6 +64,7 @@ class PackCreation(StatesGroup):
     waiting_type = State()
     waiting_name = State()
     waiting_title = State()
+    creating = State()
     adding_items = State()
     cloning_source = State()
     cloning_title = State()
@@ -200,6 +207,18 @@ async def process_name(message: types.Message, state: FSMContext, bot: Bot):
     await finalize_pack_setup(message, state, bot, name, data.get("pack_title"), target_format)
 
 
+@router.message(
+    PackCreation.creating,
+    F.chat.type == "private",
+    F.text,
+    ~F.text.startswith("/"),
+)
+async def still_creating(message: types.Message):
+    await message.reply(
+        l10n.get_text(message.from_user.language_code, "msg-still-creating")
+    )
+
+
 async def finalize_pack_setup(
     event: types.Message | types.CallbackQuery,
     state: FSMContext,
@@ -208,7 +227,17 @@ async def finalize_pack_setup(
     title: str,
     target_format: str = None,
 ):
+    user = event.from_user
+    came_from = await state.get_state()
+    if came_from == PackCreation.creating.state:
+        if isinstance(event, types.CallbackQuery):
+            await event.answer(l10n.get_text(user.language_code, "msg-still-creating"))
+        return
     data = await state.get_data()
+    # The work takes a while: the next message must not start a second pack
+    await state.set_state(PackCreation.creating)
+    await state.set_data({})
+
     sticker_type = data.get("sticker_type") or data.get("pack_type") or "regular"
 
     if not target_format:
@@ -250,23 +279,46 @@ async def finalize_pack_setup(
     if not title:
         title = data.get("pack_title") or name_short
 
-    me = await bot.get_me()
-    full_name = f"{name_short}_by_{me.username}"
-
-    await state.update_data(
+    data.update(
         pack_name_short=name_short,
         pack_title=title,
         pack_type=sticker_type,
         target_format=target_format,
     )
+    progress = None
 
-    user = event.from_user
+    async def show(text: str, markup=None):
+        """Turns the "making the pack" message into the result"""
+        if isinstance(event, types.CallbackQuery):
+            await guest_safe_edit_text(
+                event, text, reply_markup=markup, parse_mode="HTML"
+            )
+            return
+        if progress:
+            try:
+                await progress.edit_text(text, reply_markup=markup, parse_mode="HTML")
+                return
+            except TelegramBadRequest as e:  # deleted by the user
+                logger.warning(f"Cannot edit the progress message: {e}")
+        await guest_safe_reply(event, text, reply_markup=markup, parse_mode="HTML")
+
     reply_to = event.message if isinstance(event, types.CallbackQuery) else event
 
     pack_service = container.resolve(PackService)
     sticker_service = container.resolve(StickerService)
 
     try:
+        me = await bot.get_me()
+        full_name = f"{name_short}_by_{me.username}"
+
+        wait_text = l10n.get_text(
+            user.language_code, "msg-creating-pack", title=html.quote(title)
+        )
+        if isinstance(event, types.CallbackQuery):
+            await show(wait_text)
+        elif not getattr(event, "guest_query_id", None):  # answered only once
+            progress = await event.reply(wait_text, parse_mode="HTML")
+
         # Check if we have a pending sticker for quick create
         file_id = data.get("pending_file_id")
         emoji = data.get("pending_emoji", "😀")
@@ -295,7 +347,10 @@ async def finalize_pack_setup(
                 )
 
             done_text = l10n.get_text(
-                user.language_code, "create-success", title=title, name=full_name
+                user.language_code,
+                "create-success",
+                title=html.quote(title),
+                name=full_name,
             )
             done_text, done_markup = await added_message(
                 bot,
@@ -316,15 +371,14 @@ async def finalize_pack_setup(
                 user_id=user.id,
             )
 
-            if isinstance(event, types.CallbackQuery):
-                await guest_safe_edit_text(
-                    event, done_text, reply_markup=done_markup, parse_mode="HTML"
+            if user.is_premium and sticker_type == "custom_emoji":
+                done_markup.inline_keyboard.extend(
+                    status_rows(user.language_code, full_name)
                 )
-            else:
-                await guest_safe_reply(
-                    event, done_text, reply_markup=done_markup, parse_mode="HTML"
-                )
-            await state.clear()
+            # A picture sent meanwhile has its own data by now: leave that alone
+            if await state.get_state() == PackCreation.creating.state:
+                await state.set_state(None)
+            await show(done_text, done_markup)
         else:
             # Manual flow: use placeholder
             size = 100 if sticker_type == "custom_emoji" else 512
@@ -341,46 +395,30 @@ async def finalize_pack_setup(
                 sticker_type=sticker_type,
             )
 
-            await state.update_data(
-                pack_created=True, placeholder_active=True, full_name=full_name
-            )
+            data.update(pack_created=True, placeholder_active=True, full_name=full_name)
+            await state.set_data(data)
             await state.set_state(PackCreation.adding_items)
 
-            if isinstance(event, types.CallbackQuery):
-                await guest_safe_edit_text(
-                    event,
-                    l10n.get_text(user.language_code, "prompt-media", title=title),
-                    reply_markup=get_done_keyboard(user.language_code),
-                    parse_mode="HTML",
-                )
-            else:
-                await guest_safe_reply(
-                    event,
-                    l10n.get_text(user.language_code, "prompt-media", title=title),
-                    reply_markup=get_done_keyboard(user.language_code),
-                    parse_mode="HTML",
-                )
+            await show(
+                l10n.get_text(
+                    user.language_code, "prompt-media", title=html.quote(title)
+                ),
+                get_done_keyboard(user.language_code),
+            )
     except Exception as e:
         logger.exception(f"Error in finalize_pack_setup: {e}")
         fail_count = data.get("name_error_count", 0) + 1
-        await state.update_data(name_error_count=fail_count)
+        # Back to the question, so another name can be sent; unless the user moved on
+        if await state.get_state() == PackCreation.creating.state:
+            if await state.get_data():
+                await state.set_state(None)
+            else:
+                await state.set_state(came_from)
+                await state.set_data({**data, "name_error_count": fail_count})
         err_msg = l10n.get_text(user.language_code, "err-generic", error=html.quote(str(e)))
         if fail_count >= 2:
             err_msg += "\n\n" + l10n.get_text(user.language_code, "hint-cancel")
-        if isinstance(event, types.CallbackQuery):
-            await guest_safe_edit_text(
-                event,
-                err_msg,
-                reply_markup=get_cancel_keyboard(user.language_code),
-                parse_mode="HTML",
-            )
-        else:
-            await guest_safe_reply(
-                event,
-                err_msg,
-                reply_markup=get_cancel_keyboard(user.language_code),
-                parse_mode="HTML",
-            )
+        await show(err_msg, get_cancel_keyboard(user.language_code))
 
 
 @router.message(
@@ -1456,10 +1494,7 @@ async def process_copy_format(
         compatible_packs = [p for p in packs if p.set_type != "custom_emoji"]
 
     if not compatible_packs:
-        await guest_safe_edit_text(callback, 
-            l10n.get_text(callback.from_user.language_code, "msg-no-packs-create"),
-            reply_markup=get_first_pack_keyboard(callback.from_user.language_code),
-        )
+        await ask_new_pack_title(callback, state, fmt, is_first=True)
     else:
         await guest_safe_edit_text(callback, 
             l10n.get_text(callback.from_user.language_code, "msg-select-target"),
@@ -1495,11 +1530,7 @@ async def process_copy_bg_engine(callback: types.CallbackQuery, state: FSMContex
     compatible_packs = [p for p in packs if p.set_type == "custom_emoji"]
 
     if not compatible_packs:
-        await guest_safe_edit_text(
-            callback,
-            l10n.get_text(callback.from_user.language_code, "msg-no-packs-create"),
-            reply_markup=get_first_pack_keyboard(callback.from_user.language_code),
-        )
+        await ask_new_pack_title(callback, state, "emoji_nobg", is_first=True)
     else:
         await guest_safe_edit_text(
             callback,
@@ -1615,33 +1646,42 @@ async def process_target_pack_page(callback: types.CallbackQuery, state: FSMCont
     )
 
 
+async def ask_new_pack_title(
+    callback: types.CallbackQuery,
+    state: FSMContext,
+    target_format: str,
+    is_first: bool = False,
+):
+    """The kind of pack is known from the chosen format, so only the title is asked"""
+    pack_type = "regular"
+    if "emoji" in target_format:
+        pack_type = "custom_emoji"
+    elif target_format in ("animated", "video"):
+        pack_type = target_format
+
+    await state.update_data(pack_type=pack_type, sticker_type=pack_type)
+    await state.set_state(PackCreation.waiting_title)
+
+    locale = callback.from_user.language_code
+    text = l10n.get_text(locale, "prompt-title")
+    if is_first:
+        kind = "emoji" if pack_type == "custom_emoji" else "sticker"
+        text = l10n.get_text(locale, f"msg-first-{kind}-pack") + "\n\n" + text
+    suggestions = await get_unique_suggestions()
+    await guest_safe_edit_text(
+        callback,
+        text,
+        reply_markup=get_title_suggestions_keyboard(locale, suggestions),
+    )
+
+
 @router.callback_query(F.data == "create_new_from_copy")
 async def handle_create_new_from_copy(
     callback: types.CallbackQuery, state: FSMContext, bot: Bot
 ):
     data = await state.get_data()
-    target_format = data.get("target_format", "regular")
-
-    # Map target_format to pack_type
-    pack_type = "regular"
-    if "custom_emoji" in target_format:
-        pack_type = "custom_emoji"
-    elif target_format == "animated":
-        pack_type = "animated"
-    elif target_format == "video":
-        pack_type = "video"
-
-    await state.update_data(pack_type=pack_type, sticker_type=pack_type)
-    await state.set_state(PackCreation.waiting_title)
-
-    # Show title prompt with suggestions
-    suggestions = await get_unique_suggestions()
-    await guest_safe_edit_text(callback, 
-        l10n.get_text(callback.from_user.language_code, "prompt-title"),
-        reply_markup=get_title_suggestions_keyboard(
-            callback.from_user.language_code, suggestions
-        ),
-    )
+    await ask_new_pack_title(callback, state, data.get("target_format", "regular"))
+    await callback.answer()
 
 
 async def next_part_text(locale: str, full_title: str, landed: str) -> str:

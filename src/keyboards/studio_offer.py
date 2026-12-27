@@ -30,6 +30,17 @@ def _can_open_studio(message: types.Message | None) -> bool:
     )
 
 
+def status_rows(locale: str, pack_name: str) -> list[list[InlineKeyboardButton]]:
+    """Rotating the pack in the status: for emoji packs of Premium users,
+    nobody else can put an emoji in the status"""
+    if not config.status_bot:
+        return []
+    return [[InlineKeyboardButton(
+        text=l10n.get_text(locale, "btn-rotate-status"),
+        url=f"https://t.me/{config.status_bot}?startapp={pack_name}",
+    )]]
+
+
 def finished_pack_keyboard(
     locale: str,
     pack_name: str,
@@ -38,15 +49,11 @@ def finished_pack_keyboard(
 ) -> InlineKeyboardMarkup:
     """Open the pack, rotate it in the status, or edit it in the Studio.
 
-    Without a message it goes to the user's own chat. for_status is for emoji packs of
-    Premium users: nobody else can put an emoji in the status.
+    Without a message it goes to the user's own chat. for_status: see status_rows.
     """
     rows = [*get_open_pack_keyboard(locale, pack_name).inline_keyboard]
-    if for_status and config.status_bot:
-        rows.append([InlineKeyboardButton(
-            text=l10n.get_text(locale, "btn-rotate-status"),
-            url=f"https://t.me/{config.status_bot}?startapp={pack_name}",
-        )])
+    if for_status:
+        rows += status_rows(locale, pack_name)
     if not (_can_open_studio(message) if message else config.webapp_url):
         return InlineKeyboardMarkup(inline_keyboard=rows)
     edit = InlineKeyboardButton(
